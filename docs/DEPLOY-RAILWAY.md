@@ -1,11 +1,17 @@
 # Deploying to Railway
 
-The repo is ready for Railway: `railway.toml` sets the build (the release gate) and the start command, and `nixpacks.toml` pins Node 22.
+The repo is ready for Railway. `.railway/railway.ts` (Railway Infrastructure as Code) sets the build (the release gate), the start command and the health check; `nixpacks.toml` pins Node 22. After changing it, run `railway config plan` then `railway config apply`. Variables are not managed by that file; set them in Railway.
 
 ## 1. Create the project
 
-1. In Railway, **New Project → Deploy from GitHub repo** → `techvaults-jobs/govcollegeibadan-portal`.
-2. **New → Database → PostgreSQL** in the same project.
+Already done for the `gci-portal` project (service `web` + `Postgres`). For a fresh project:
+
+```bash
+railway init --name gci-portal
+railway add --database postgres
+railway add --service web --repo techvaults-jobs/govcollegeibadan-portal --branch main
+railway config apply --yes
+```
 
 ## 2. Variables (on the web service)
 
