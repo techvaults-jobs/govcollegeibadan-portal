@@ -26,7 +26,7 @@ railway config apply --yes
 | `SEED_ADMIN_EMAIL` | the first administrator's email |
 | `SEED_ADMIN_PASSWORD` | a temporary password (10+ characters); it must be changed at first sign-in |
 
-Do **not** set `SEED_DEMO_DATA` in production (it is refused there anyway).
+Demo data (for a showcase or training copy only): set `SEED_DEMO_DATA=true` and `SEED_DEMO_PASSWORD` (10+ characters) and redeploy. It loads once, only into a database with no students, and every demo login (`admin@gci.demo`, `principal@gci.demo`, … `parent@gci.demo`, students by admission number) uses that password. Remove both variables before the school goes live, and start the live portal from a fresh database.
 
 ## 3. What happens on each deploy
 

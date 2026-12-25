@@ -5,9 +5,12 @@
  * none exists, the five houses, the class arms, subjects, a session with its
  * three terms, the boarder's resumption list and the settings row.
  *
- * With SEED_DEMO_DATA=true (never in production): staff of every role, parents,
- * students, fees, invoices, first-term scores and published report cards, store
- * products, buttery items and cards, so every screen has something to show.
+ * With SEED_DEMO_DATA=true: staff of every role, parents, students, fees,
+ * invoices and payments, first-term scores and published report cards, hostel
+ * rooms, store products and orders, buttery items, cards and sales, so every
+ * screen has something to show. Loads only into a database with no students.
+ * Locally every demo login uses Demo-GCI-2026; in production it loads only when
+ * SEED_DEMO_PASSWORD (10+ characters) is set, and every demo login uses that.
  *
  * Run: npm run db:seed   ·   npm run db:seed-demo
  */
@@ -17,6 +20,8 @@ import { gradeFor } from "../src/lib/grading"
 import { generateInvoices } from "../src/lib/invoices"
 import { compileClassReports, suggestedComment } from "../src/lib/reports"
 import { recordOfflinePayment } from "../src/lib/payments"
+import { chargeCard } from "../src/lib/wallet"
+import { docNumber } from "../src/lib/doc-number"
 
 const prisma = new PrismaClient()
 
@@ -305,8 +310,9 @@ async function makeUser(data: { email?: string; username?: string; name: string;
 }
 
 async function seedDemo() {
-  if (process.env.NODE_ENV === "production") {
-    console.warn("⚠ Refusing to load demo data in production.")
+  const chosen = process.env.SEED_DEMO_PASSWORD
+  if (process.env.NODE_ENV === "production" && !(chosen && chosen.length >= 10)) {
+    console.warn("⚠ Demo data not loaded: in production it needs SEED_DEMO_PASSWORD (10+ characters).")
     return
   }
   if (await prisma.student.count()) {
@@ -315,7 +321,10 @@ async function seedDemo() {
   }
   const random = rng(1929)
   const pick = <T>(list: T[]) => list[Math.floor(random() * list.length)]
-  const demoPassword = await bcrypt.hash("Demo-GCI-2026", 10)
+  const passwordText = chosen || "Demo-GCI-2026"
+  const demoPassword = await bcrypt.hash(passwordText, 10)
+  /** A time on one of the last `days` days, so the dashboard shows recent activity. */
+  const recent = (days: number) => new Date(Date.now() - Math.floor(random() * days) * 86_400_000 - Math.floor(random() * 6) * 3_600_000)
 
   // Staff of every role.
   const staffSpecs: { email: string; name: string; role: UserRole; designation: string; title: string }[] = [
@@ -346,6 +355,7 @@ async function seedDemo() {
       title: i % 2 ? "Mrs" : "Mr",
     })
   )
+  await makeUser({ email: "admin@gci.demo", name: "Demo Administrator", role: "SUPER_ADMIN" }, demoPassword)
   const staff = []
   for (const [i, spec] of staffSpecs.entries()) {
     const user = await makeUser({ email: spec.email, name: spec.name, role: spec.role }, demoPassword)
@@ -509,6 +519,7 @@ async function seedDemo() {
         amountKobo: invoice.totalKobo,
         invoiceId: invoice.id,
         recordedById: bursar.id,
+        paidAt: recent(12),
         note: "Demo: transfer seen on statement",
       })
     } else if (roll < 0.6) {
@@ -518,11 +529,29 @@ async function seedDemo() {
         amountKobo: Math.round(invoice.totalKobo * 0.6),
         invoiceId: invoice.id,
         recordedById: bursar.id,
+        paidAt: recent(12),
         note: "Demo: first instalment",
       })
     }
   }
   console.log(`✔ ${invoices.length} second-term invoices, some paid`)
+
+  // Rooms for second-term boarders: four to a room, two bunks each.
+  const boardersByHouse = await prisma.student.findMany({ where: { isBoarder: true }, orderBy: [{ houseId: "asc" }, { admissionNo: "asc" }] })
+  const filled = new Map<string, number>()
+  await prisma.hostelAllocation.createMany({
+    data: boardersByHouse.map((student) => {
+      const n = filled.get(student.houseId!) ?? 0
+      filled.set(student.houseId!, n + 1)
+      return {
+        studentId: student.id,
+        termId: second.id,
+        houseId: student.houseId!,
+        room: `Room ${Math.floor(n / 4) + 1}`,
+        bed: `${Math.floor((n % 4) / 2) + 1}${n % 2 ? "B" : "A"}`,
+      }
+    }),
+  })
 
   // Store catalogue.
   const products = [
@@ -579,6 +608,48 @@ async function seedDemo() {
     })
   }
 
+  // Store orders from parents: some waiting to be packed, some ready, some collected.
+  const catalogue = await prisma.product.findMany()
+  const storeKeeper = await prisma.user.findUniqueOrThrow({ where: { email: "store@gci.demo" } })
+  const shoppers = await prisma.student.findMany({
+    take: 18,
+    orderBy: { admissionNo: "asc" },
+    include: { classArm: true, guardians: { include: { parent: true } } },
+  })
+  for (const [i, student] of shoppers.entries()) {
+    const fits = catalogue.filter((p) => p.levels.length === 0 || (student.classArm && p.levels.includes(student.classArm.level)))
+    const lines = [pick(fits), pick(fits)]
+      .filter((p, j, all) => all.findIndex((q) => q.id === p.id) === j)
+      .map((p) => ({ productId: p.id, quantity: 1 + Math.floor(random() * 2), size: p.sizes.length ? pick(p.sizes) : null, unitPriceKobo: p.priceKobo }))
+    const totalKobo = lines.reduce((sum, l) => sum + l.quantity * l.unitPriceKobo, 0)
+    const order = await prisma.storeOrder.create({
+      data: {
+        number: docNumber("ORD"),
+        studentId: student.id,
+        placedById: student.guardians[0]?.parent.userId ?? storeKeeper.id,
+        totalKobo,
+        createdAt: recent(10),
+        items: { create: lines },
+      },
+    })
+    if (i % 6 === 5) continue // left unpaid
+    await recordOfflinePayment({
+      purpose: "STORE_ORDER",
+      channel: "POS",
+      amountKobo: totalKobo,
+      orderId: order.id,
+      recordedById: storeKeeper.id,
+      paidAt: recent(7),
+      note: "Demo: paid at the store",
+    })
+    if (i % 3 === 1) await prisma.storeOrder.update({ where: { id: order.id }, data: { status: "READY" } })
+    if (i % 3 === 2)
+      await prisma.storeOrder.update({
+        where: { id: order.id },
+        data: { status: "COLLECTED", collectedAt: recent(3), handedById: storeKeeper.id },
+      })
+  }
+
   const butteryItems = [
     ["Gala sausage roll", 500, "Snacks"],
     ["Digestive biscuits", 400, "Snacks"],
@@ -617,6 +688,20 @@ async function seedDemo() {
     })
   }
 
+  // Today's buttery sales on the funded cards, through the same till code as the operator.
+  const operator = await prisma.user.findUniqueOrThrow({ where: { email: "buttery@gci.demo" } })
+  const menu = await prisma.butteryItem.findMany()
+  for (const wallet of wallets.slice(0, 18)) {
+    await chargeCard({
+      cardNumber: wallet.cardNumber,
+      pin: "2580",
+      items: [pick(menu), pick(menu)]
+        .filter((item, j, all) => all.findIndex((x) => x.id === item.id) === j)
+        .map((item) => ({ itemId: item.id, qty: 1 })),
+      operatorId: operator.id,
+    }).catch((error) => console.warn(`• Demo sale skipped: ${error.message}`))
+  }
+
   const admin = await prisma.user.findFirst({ where: { role: { in: ["SUPER_ADMIN", "PRINCIPAL"] } } })
   if (admin) {
     await prisma.announcement.createMany({
@@ -639,7 +724,7 @@ async function seedDemo() {
   }
   console.log("✔ Store, buttery items, cards and announcements created")
   console.log(
-    "\nDemo logins (password Demo-GCI-2026): principal@gci.demo, bursar@gci.demo, teacher@gci.demo, housemaster@gci.demo, store@gci.demo, buttery@gci.demo, parent@gci.demo; students sign in with admission number, e.g. gci/2026/0001. Buttery card PIN: 2580."
+    `\nDemo logins (password ${chosen ? "from SEED_DEMO_PASSWORD" : passwordText}): admin@gci.demo, principal@gci.demo, bursar@gci.demo, teacher@gci.demo, housemaster@gci.demo, store@gci.demo, buttery@gci.demo, parent@gci.demo; students sign in with admission number, e.g. gci/2026/0001. Buttery card PIN: 2580.`
   )
 }
 

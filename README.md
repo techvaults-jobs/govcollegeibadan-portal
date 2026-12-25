@@ -38,10 +38,11 @@ npm run db:seed-demo          # houses, classes, subjects, terms + demo people a
 npm run dev
 ```
 
-Demo logins (password `Demo-GCI-2026`, local only — demo data never loads in production):
+Demo logins (password `Demo-GCI-2026` locally; in production the demo loads only when `SEED_DEMO_PASSWORD` is set, and every demo login uses that password instead):
 
 | Role | Login |
 | --- | --- |
+| Super admin (demo) | `admin@gci.demo` |
 | Principal | `principal@gci.demo` |
 | Bursar | `bursar@gci.demo` |
 | Teacher (form teacher, subject teacher) | `teacher@gci.demo` |
