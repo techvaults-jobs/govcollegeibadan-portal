@@ -1,0 +1,52 @@
+import type { UserRole } from "@prisma/client"
+
+export const ROLE_LABELS: Record<UserRole, string> = {
+  SUPER_ADMIN: "System Administrator",
+  PRINCIPAL: "Principal",
+  BURSAR: "Bursar",
+  TEACHER: "Teacher",
+  HOUSE_MASTER: "House Master",
+  STORE_KEEPER: "Store Keeper",
+  BUTTERY_OPERATOR: "Buttery Operator",
+  PARENT: "Parent / Guardian",
+  STUDENT: "Student",
+}
+
+/**
+ * Every capability in the portal and the roles that hold it. Pages and server
+ * actions both check these, so hiding a menu item is never the only lock.
+ */
+const CAPABILITIES = {
+  "students.view": ["SUPER_ADMIN", "PRINCIPAL", "BURSAR", "TEACHER", "HOUSE_MASTER"],
+  "students.manage": ["SUPER_ADMIN", "PRINCIPAL"],
+  "staff.manage": ["SUPER_ADMIN", "PRINCIPAL"],
+  "parents.manage": ["SUPER_ADMIN", "PRINCIPAL", "BURSAR"],
+  "classes.manage": ["SUPER_ADMIN", "PRINCIPAL"],
+  "sessions.manage": ["SUPER_ADMIN", "PRINCIPAL"],
+  "scores.enter": ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"],
+  /** Enter scores for any subject, not only the ones assigned to you. */
+  "scores.any": ["SUPER_ADMIN", "PRINCIPAL"],
+  "results.compile": ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"],
+  "results.publish": ["SUPER_ADMIN", "PRINCIPAL"],
+  "fees.view": ["SUPER_ADMIN", "PRINCIPAL", "BURSAR"],
+  "fees.manage": ["SUPER_ADMIN", "BURSAR"],
+  "payments.record": ["SUPER_ADMIN", "BURSAR"],
+  "hostel.view": ["SUPER_ADMIN", "PRINCIPAL", "HOUSE_MASTER", "BURSAR"],
+  "hostel.manage": ["SUPER_ADMIN", "HOUSE_MASTER"],
+  "store.manage": ["SUPER_ADMIN", "STORE_KEEPER"],
+  "store.view": ["SUPER_ADMIN", "PRINCIPAL", "BURSAR", "STORE_KEEPER"],
+  "buttery.sell": ["SUPER_ADMIN", "BUTTERY_OPERATOR"],
+  "buttery.manage": ["SUPER_ADMIN", "BURSAR"],
+  "announcements.manage": ["SUPER_ADMIN", "PRINCIPAL"],
+  "audit.view": ["SUPER_ADMIN", "PRINCIPAL"],
+  "settings.manage": ["SUPER_ADMIN", "PRINCIPAL", "BURSAR"],
+  "family.view": ["PARENT", "STUDENT"],
+} as const satisfies Record<string, readonly UserRole[]>
+
+export type Capability = keyof typeof CAPABILITIES
+
+export function can(role: UserRole, capability: Capability) {
+  return (CAPABILITIES[capability] as readonly UserRole[]).includes(role)
+}
+
+export const isStaffRole = (role: UserRole) => role !== "PARENT" && role !== "STUDENT"

@@ -1,0 +1,27 @@
+import { labelize } from "@/lib/utils"
+
+export const CLASS_LEVELS = ["JSS1", "JSS2", "JSS3", "SSS1", "SSS2", "SSS3"] as const
+export const levelLabel = (level: string) => `${level.slice(0, 3)} ${level.slice(3)}`
+
+export const FEE_CATEGORIES = [
+  "TUITION",
+  "HOSTEL",
+  "PTA_LEVY",
+  "DEVELOPMENT_LEVY",
+  "EXAMINATION",
+  "SPORTS",
+  "ICT",
+  "MEDICAL",
+  "UNIFORM",
+  "BOOKS",
+  "OTHER",
+] as const
+export const feeCategoryOptions = FEE_CATEGORIES.map((c) => ({
+  value: c,
+  label: c === "ICT" ? "ICT" : c === "PTA_LEVY" ? "PTA Levy" : labelize(c),
+}))
+
+export const PRODUCT_CATEGORIES = ["UNIFORM", "BOOK", "STATIONERY", "SPORTSWEAR", "HOSTEL_ITEM", "OTHER"] as const
+export const productCategoryOptions = PRODUCT_CATEGORIES.map((c) => ({ value: c, label: labelize(c) }))
+
+export const PURPOSE_LABELS = { INVOICE: "School fees", STORE_ORDER: "Store order", WALLET_TOPUP: "Buttery top-up" } as const

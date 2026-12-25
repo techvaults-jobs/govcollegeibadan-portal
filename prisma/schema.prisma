@@ -1,0 +1,711 @@
+// Government College Ibadan portal.
+//
+// Money is always whole kobo in an Int (₦1 = 100 kobo), the unit Paystack uses.
+// A float would drift by fractions of a naira across thousands of payments; an
+// integer never does. Fields that hold money end in `Kobo` so nobody mistakes
+// them for naira.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── People ────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  SUPER_ADMIN // Techvaults / ICT: full control
+  PRINCIPAL // sees everything, approves and publishes results
+  BURSAR // fees, invoices, payments, reconciliation
+  TEACHER // enters scores for assigned subjects; form teachers comment
+  HOUSE_MASTER // hostel allocation and resumption checklist
+  STORE_KEEPER // uniforms, books and store orders
+  BUTTERY_OPERATOR // charges student cards at the buttery till
+  PARENT
+  STUDENT
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  /// Staff and parents sign in with email; students with their admission number.
+  email              String?   @unique
+  username           String?   @unique
+  phone              String?
+  name               String
+  password           String
+  role               UserRole
+  isActive           Boolean   @default(true)
+  mustChangePassword Boolean   @default(false)
+  /// Sessions issued before this moment are void (set on password change).
+  sessionsValidAfter DateTime?
+  lastLoginAt        DateTime?
+  lastLoginIp        String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  staff         Staff?
+  parent        Parent?
+  student       Student?
+  auditLogs     AuditLog[]
+  notifications Notification[]
+
+  @@index([role])
+}
+
+model Staff {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  staffNo     String   @unique
+  title       String? // Mr, Mrs, Dr…
+  designation String? // e.g. "Mathematics Teacher", "Bursar"
+  createdAt   DateTime @default(now())
+
+  formClasses    ClassArm[]     @relation("FormTeacher")
+  teaching       ClassSubject[]
+  housesMastered House[]        @relation("HouseMaster")
+  scoresEntered  Score[]
+}
+
+model Parent {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  occupation String?
+  address    String?
+  createdAt  DateTime @default(now())
+
+  children StudentGuardian[]
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum StudentStatus {
+  ACTIVE
+  GRADUATED
+  WITHDRAWN
+  SUSPENDED
+}
+
+model Student {
+  id            String        @id @default(cuid())
+  userId        String?       @unique
+  user          User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  admissionNo   String        @unique
+  firstName     String
+  lastName      String
+  otherNames    String?
+  gender        Gender        @default(MALE)
+  dateOfBirth   DateTime?
+  classArmId    String?
+  classArm      ClassArm?     @relation(fields: [classArmId], references: [id], onDelete: SetNull)
+  houseId       String?
+  house         House?        @relation(fields: [houseId], references: [id], onDelete: SetNull)
+  isBoarder     Boolean       @default(true)
+  status        StudentStatus @default(ACTIVE)
+  admittedOn    DateTime      @default(now())
+  stateOfOrigin String?
+  bloodGroup    String?
+  medicalNotes  String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  guardians         StudentGuardian[]
+  scores            Score[]
+  reports           TermReport[]
+  invoices          Invoice[]
+  hostelAllocations HostelAllocation[]
+  checklistTicks    ChecklistTick[]
+  orders            StoreOrder[]
+  wallet            Wallet?
+
+  @@index([classArmId])
+  @@index([houseId])
+  @@index([lastName, firstName])
+}
+
+model StudentGuardian {
+  id           String  @id @default(cuid())
+  studentId    String
+  student      Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  parentId     String
+  parent       Parent  @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  relationship String  @default("Parent")
+  isPrimary    Boolean @default(false)
+
+  @@unique([studentId, parentId])
+}
+
+// ─── Academic structure ────────────────────────────────────────────────────
+
+model AcademicSession {
+  id        String    @id @default(cuid())
+  name      String    @unique // "2026/2027"
+  isCurrent Boolean   @default(false)
+  startsOn  DateTime?
+  endsOn    DateTime?
+  createdAt DateTime  @default(now())
+
+  terms Term[]
+}
+
+enum TermName {
+  FIRST
+  SECOND
+  THIRD
+}
+
+model Term {
+  id             String          @id @default(cuid())
+  sessionId      String
+  session        AcademicSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  name           TermName
+  isCurrent      Boolean         @default(false)
+  startsOn       DateTime?
+  endsOn         DateTime?
+  nextTermBegins DateTime?
+  /// School days in the term, the denominator for attendance on report cards.
+  daysOpened     Int?
+  createdAt      DateTime        @default(now())
+
+  scores      Score[]
+  reports     TermReport[]
+  feeItems    FeeItem[]
+  invoices    Invoice[]
+  allocations HostelAllocation[]
+  ticks       ChecklistTick[]
+
+  @@unique([sessionId, name])
+}
+
+/// The three units that share the campus, each led by its own principal.
+enum SchoolUnit {
+  JSS_I
+  JSS_II
+  SSS
+}
+
+enum ClassLevel {
+  JSS1
+  JSS2
+  JSS3
+  SSS1
+  SSS2
+  SSS3
+}
+
+model ClassArm {
+  id            String     @id @default(cuid())
+  name          String     @unique // "JSS 1A"
+  level         ClassLevel
+  arm           String // "A"
+  unit          SchoolUnit
+  formTeacherId String?
+  formTeacher   Staff?     @relation("FormTeacher", fields: [formTeacherId], references: [id], onDelete: SetNull)
+  capacity      Int        @default(40)
+  createdAt     DateTime   @default(now())
+
+  students Student[]
+  subjects ClassSubject[]
+
+  @@unique([level, arm])
+}
+
+model Subject {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  code      String   @unique
+  /// Junior, senior, or both. Senior streams (science, art, commercial) use `category`.
+  forJunior Boolean  @default(true)
+  forSenior Boolean  @default(true)
+  category  String? // "Core", "Science", "Art", "Commercial", "Vocational"
+  createdAt DateTime @default(now())
+
+  classes ClassSubject[]
+  scores  Score[]
+}
+
+/// A subject offered in a class arm, and the teacher who takes it there.
+model ClassSubject {
+  id         String   @id @default(cuid())
+  classArmId String
+  classArm   ClassArm @relation(fields: [classArmId], references: [id], onDelete: Cascade)
+  subjectId  String
+  subject    Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  teacherId  String?
+  teacher    Staff?   @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+
+  @@unique([classArmId, subjectId])
+  @@index([teacherId])
+}
+
+// ─── Results ───────────────────────────────────────────────────────────────
+
+/// One student's marks in one subject for one term. Totals and grades are
+/// worked out on save (lib/grading.ts) so every report reads the same figure.
+model Score {
+  id          String   @id @default(cuid())
+  studentId   String
+  student     Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subjectId   String
+  subject     Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  termId      String
+  term        Term     @relation(fields: [termId], references: [id], onDelete: Cascade)
+  ca1         Float?
+  ca2         Float?
+  exam        Float?
+  total       Float?
+  grade       String?
+  remark      String?
+  enteredById String?
+  enteredBy   Staff?   @relation(fields: [enteredById], references: [id], onDelete: SetNull)
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+
+  @@unique([studentId, subjectId, termId])
+  @@index([termId, subjectId])
+}
+
+enum ReportStatus {
+  DRAFT
+  PUBLISHED
+}
+
+/// The report card: class position, average, comments and attendance. Parents
+/// and students see it only once it is PUBLISHED.
+model TermReport {
+  id                 String       @id @default(cuid())
+  studentId          String
+  student            Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  termId             String
+  term               Term         @relation(fields: [termId], references: [id], onDelete: Cascade)
+  classArmName       String // the class at the time, kept even after promotion
+  totalScore         Float        @default(0)
+  average            Float        @default(0)
+  subjectsTaken      Int          @default(0)
+  position           Int?
+  classSize          Int?
+  timesPresent       Int?
+  formTeacherComment String?
+  principalComment   String?
+  /// Affective / psychomotor ratings, e.g. {"Punctuality": 4, "Neatness": 5}
+  traits             Json?
+  status             ReportStatus @default(DRAFT)
+  publishedAt        DateTime?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@unique([studentId, termId])
+  @@index([termId, status])
+}
+
+// ─── Fees and payments ─────────────────────────────────────────────────────
+
+enum FeeCategory {
+  TUITION
+  HOSTEL
+  PTA_LEVY
+  DEVELOPMENT_LEVY
+  EXAMINATION
+  SPORTS
+  ICT
+  MEDICAL
+  UNIFORM
+  BOOKS
+  OTHER
+}
+
+enum FeeAudience {
+  ALL
+  BOARDERS
+  DAY_STUDENTS
+}
+
+/// A fee or levy charged for a term. `levels` empty means every class.
+model FeeItem {
+  id          String       @id @default(cuid())
+  termId      String
+  term        Term         @relation(fields: [termId], references: [id], onDelete: Cascade)
+  name        String
+  category    FeeCategory
+  amountKobo  Int
+  audience    FeeAudience  @default(ALL)
+  levels      ClassLevel[]
+  isMandatory Boolean      @default(true)
+  description String?
+  createdAt   DateTime     @default(now())
+
+  lines InvoiceLine[]
+
+  @@index([termId])
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PART_PAID
+  PAID
+  CANCELLED
+}
+
+model Invoice {
+  id        String        @id @default(cuid())
+  number    String        @unique // GCI-INV-2026-000123
+  studentId String
+  student   Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  termId    String
+  term      Term          @relation(fields: [termId], references: [id], onDelete: Cascade)
+  totalKobo Int
+  paidKobo  Int           @default(0)
+  status    InvoiceStatus @default(UNPAID)
+  dueDate   DateTime?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  lines    InvoiceLine[]
+  payments Payment[]
+
+  @@unique([studentId, termId])
+  @@index([status])
+}
+
+model InvoiceLine {
+  id          String      @id @default(cuid())
+  invoiceId   String
+  invoice     Invoice     @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  feeItemId   String?
+  feeItem     FeeItem?    @relation(fields: [feeItemId], references: [id], onDelete: SetNull)
+  description String
+  category    FeeCategory
+  amountKobo  Int
+}
+
+enum PaymentPurpose {
+  INVOICE // school fees, hostel fees, levies
+  STORE_ORDER // uniforms, books…
+  WALLET_TOPUP // buttery card
+}
+
+enum PaymentChannel {
+  PAYSTACK
+  BANK_TRANSFER
+  CASH
+  POS
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  ABANDONED
+}
+
+/// Every naira that comes in, from any channel, for any purpose. A Paystack
+/// payment is created PENDING before the parent is sent to pay, and becomes
+/// SUCCESS only after the server verifies it with Paystack (callback or
+/// webhook, whichever lands first; `reference` keeps it from counting twice).
+model Payment {
+  id           String         @id @default(cuid())
+  reference    String         @unique
+  purpose      PaymentPurpose
+  channel      PaymentChannel
+  status       PaymentStatus  @default(PENDING)
+  amountKobo   Int
+  /// What the payer was asked to pay: amountKobo plus Paystack's fee when the
+  /// school passes the fee on. Paystack must report at least this much.
+  chargeKobo   Int?
+  /// Paystack's charge, for reconciliation. Not added to what the school receives.
+  feesKobo     Int?
+  invoiceId    String?
+  invoice      Invoice?       @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  orderId      String?
+  order        StoreOrder?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  walletId     String?
+  wallet       Wallet?        @relation(fields: [walletId], references: [id], onDelete: SetNull)
+  payerEmail   String?
+  payerName    String?
+  paidById     String? // the signed-in user who started or recorded it
+  recordedById String? // bursar who keyed an offline payment
+  note         String?
+  gatewayData  Json?
+  paidAt       DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([status, createdAt])
+  @@index([invoiceId])
+  @@index([orderId])
+  @@index([walletId])
+}
+
+// ─── Hostel ────────────────────────────────────────────────────────────────
+
+/// The five houses: Swanston, Grier, Field, Carr and Powell.
+model House {
+  id            String  @id @default(cuid())
+  name          String  @unique
+  colour        String // hex, for badges
+  colourName    String
+  motto         String?
+  emblem        String?
+  founded       Int?
+  houseMasterId String?
+  houseMaster   Staff?  @relation("HouseMaster", fields: [houseMasterId], references: [id], onDelete: SetNull)
+  bedCapacity   Int     @default(120)
+
+  students    Student[]
+  allocations HostelAllocation[]
+}
+
+model HostelAllocation {
+  id        String   @id @default(cuid())
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  termId    String
+  term      Term     @relation(fields: [termId], references: [id], onDelete: Cascade)
+  houseId   String
+  house     House    @relation(fields: [houseId], references: [id], onDelete: Cascade)
+  room      String?
+  bed       String?
+  createdAt DateTime @default(now())
+
+  @@unique([studentId, termId])
+}
+
+/// An item every boarder must bring at resumption (bucket, mattress, cutlery…).
+model ChecklistItem {
+  id          String   @id @default(cuid())
+  name        String
+  quantity    Int      @default(1)
+  description String?
+  category    String   @default("General") // Bedding, Toiletries, Kitchen, Clothing…
+  isRequired  Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  ticks ChecklistTick[]
+}
+
+/// A house master confirming a boarder brought an item for a term.
+model ChecklistTick {
+  id          String        @id @default(cuid())
+  studentId   String
+  student     Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  itemId      String
+  item        ChecklistItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  termId      String
+  term        Term          @relation(fields: [termId], references: [id], onDelete: Cascade)
+  checkedById String?
+  checkedAt   DateTime      @default(now())
+  note        String?
+
+  @@unique([studentId, itemId, termId])
+}
+
+// ─── School store (uniforms, books…) ───────────────────────────────────────
+
+enum ProductCategory {
+  UNIFORM
+  BOOK
+  STATIONERY
+  SPORTSWEAR
+  HOSTEL_ITEM
+  OTHER
+}
+
+model Product {
+  id          String          @id @default(cuid())
+  name        String
+  sku         String          @unique
+  category    ProductCategory
+  priceKobo   Int
+  stock       Int             @default(0)
+  /// Sizes the item comes in, e.g. ["S","M","L"]; empty when not sized.
+  sizes       String[]
+  levels      ClassLevel[]
+  description String?
+  isActive    Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  orderItems StoreOrderItem[]
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  READY // packed, waiting for collection
+  COLLECTED
+  CANCELLED
+}
+
+model StoreOrder {
+  id          String      @id @default(cuid())
+  number      String      @unique
+  studentId   String
+  student     Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  placedById  String
+  totalKobo   Int
+  status      OrderStatus @default(PENDING_PAYMENT)
+  collectedAt DateTime?
+  handedById  String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  items    StoreOrderItem[]
+  payments Payment[]
+
+  @@index([status])
+}
+
+model StoreOrderItem {
+  id            String     @id @default(cuid())
+  orderId       String
+  order         StoreOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId     String
+  product       Product    @relation(fields: [productId], references: [id], onDelete: Restrict)
+  quantity      Int
+  size          String?
+  unitPriceKobo Int
+}
+
+// ─── Buttery card (cashless wallet) ────────────────────────────────────────
+
+/// A boarder's buttery card. Parents top it up online; the buttery charges it
+/// with the card number and the student's PIN. No cash changes hands.
+model Wallet {
+  id             String   @id @default(cuid())
+  studentId      String   @unique
+  student        Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  cardNumber     String   @unique // printed on the card, e.g. 6201 2345 6789
+  pinHash        String
+  balanceKobo    Int      @default(0)
+  /// Most the card may spend in one Lagos day; null means no limit.
+  dailyLimitKobo Int?
+  isFrozen       Boolean  @default(false)
+  failedPinCount Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  transactions WalletTransaction[]
+  payments     Payment[]
+}
+
+enum WalletTxnType {
+  TOPUP
+  PURCHASE
+  REFUND
+  ADJUSTMENT
+}
+
+model WalletTransaction {
+  id               String        @id @default(cuid())
+  walletId         String
+  wallet           Wallet        @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  type             WalletTxnType
+  /// Positive adds to the card, negative takes from it.
+  amountKobo       Int
+  balanceAfterKobo Int
+  reference        String        @unique
+  description      String
+  /// [{ "itemId": "...", "name": "Gala", "qty": 2, "unitKobo": 20000 }]
+  items            Json?
+  operatorId       String?
+  createdAt        DateTime      @default(now())
+
+  @@index([walletId, createdAt])
+}
+
+model ButteryItem {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  priceKobo Int
+  stock     Int      @default(0)
+  category  String   @default("Snacks")
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ─── Communication and accountability ──────────────────────────────────────
+
+enum AnnouncementAudience {
+  EVERYONE
+  STAFF
+  PARENTS
+  STUDENTS
+}
+
+model Announcement {
+  id          String               @id @default(cuid())
+  title       String
+  body        String
+  audience    AnnouncementAudience @default(EVERYONE)
+  isPinned    Boolean              @default(false)
+  createdById String
+  createdAt   DateTime             @default(now())
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  actionUrl String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}
+
+enum AuditAction {
+  LOGIN
+  LOGOUT
+  CREATE
+  UPDATE
+  DELETE
+  PAYMENT
+  PUBLISH
+  DENIED
+  EXPORT
+}
+
+/// Who did what. Every change to money, results or access writes a row here.
+model AuditLog {
+  id         String      @id @default(cuid())
+  userId     String?
+  user       User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     AuditAction
+  entityType String
+  entityId   String?
+  detail     String?
+  success    Boolean     @default(true)
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime    @default(now())
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+  @@index([action, success, createdAt])
+}
+
+/// Single-row settings the bursar and principal can change without a deploy.
+model SchoolSetting {
+  id                String   @id @default("school")
+  ca1Max            Int      @default(20)
+  ca2Max            Int      @default(20)
+  examMax           Int      @default(60)
+  bankName          String?
+  bankAccountName   String?
+  bankAccountNumber String?
+  /// Pass Paystack's charge on to the payer instead of absorbing it.
+  passPaystackFee   Boolean  @default(false)
+  updatedAt         DateTime @updatedAt
+}

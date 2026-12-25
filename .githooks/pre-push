@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Runs before every `git push` (turn on with: npm run hooks:install).
+# Types and lint must pass: the same checks Railway's release gate starts with,
+# caught here in seconds instead of on a failed deploy minutes later.
+set -euo pipefail
+[ "${SKIP_PUSH_CHECKS:-}" = "1" ] && exit 0
+echo "Checking types and lint before the push…"
+npx tsc --noEmit
+npx eslint . --quiet
+echo "✅ Checks passed."

@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* #f7f7f7, the school site's page background */
+    --background: 0 0% 97%;
+    --foreground: 213 30% 14%;
+    --card: 0 0% 100%;
+    --card-foreground: 213 30% 14%;
+    /* maroon #680009 */
+    --primary: 355 100% 20%;
+    --primary-foreground: 0 0% 100%;
+    /* navy #002F67 */
+    --secondary: 213 100% 20%;
+    --secondary-foreground: 0 0% 100%;
+    /* gold #BF9543 */
+    --accent: 40 49% 51%;
+    --accent-foreground: 213 100% 11%;
+    --muted: 213 20% 94%;
+    --muted-foreground: 213 10% 42%;
+    --border: 213 18% 87%;
+    --input: 213 18% 82%;
+    --ring: 213 100% 20%;
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 152 60% 32%;
+    --success-foreground: 0 0% 100%;
+    --warning: 36 92% 44%;
+    --warning-foreground: 0 0% 100%;
+    --radius: 0.5rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading tracking-tight;
+  }
+}
+
+@layer components {
+  .surface-card {
+    @apply rounded-lg border bg-card shadow-[0_1px_2px_rgb(0_25_56_/_0.06)];
+  }
+
+  /* The gold rule under section titles, as on the school site. */
+  .gold-rule {
+    @apply relative pb-2 after:absolute after:bottom-0 after:left-0 after:h-[3px] after:w-12 after:rounded-full after:bg-gold;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: white;
+  }
+
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+}

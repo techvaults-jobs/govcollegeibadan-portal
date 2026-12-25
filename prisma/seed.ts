@@ -1,0 +1,656 @@
+/**
+ * Seeds the portal.
+ *
+ * Always (safe on every deploy, never overwrites): the first super admin when
+ * none exists, the five houses, the class arms, subjects, a session with its
+ * three terms, the boarder's resumption list and the settings row.
+ *
+ * With SEED_DEMO_DATA=true (never in production): staff of every role, parents,
+ * students, fees, invoices, first-term scores and published report cards, store
+ * products, buttery items and cards, so every screen has something to show.
+ *
+ * Run: npm run db:seed   ·   npm run db:seed-demo
+ */
+import { PrismaClient, type ClassLevel, type SchoolUnit, type UserRole } from "@prisma/client"
+import * as bcrypt from "bcryptjs"
+import { gradeFor } from "../src/lib/grading"
+import { generateInvoices } from "../src/lib/invoices"
+import { compileClassReports, suggestedComment } from "../src/lib/reports"
+import { recordOfflinePayment } from "../src/lib/payments"
+
+const prisma = new PrismaClient()
+
+const HOUSES = [
+  {
+    name: "Swanston",
+    colour: "#1D4ED8",
+    colourName: "Blue",
+    founded: 1929,
+    emblem: "A white swan on blue water",
+    motto: "Order, Justice and Fairplay bring contentment",
+  },
+  {
+    name: "Grier",
+    colour: "#680009",
+    colourName: "Maroon",
+    founded: 1930,
+    emblem: "A short shield with three flowers",
+    motto: "Sapere Aude",
+  },
+  { name: "Field", colour: "#15803D", colourName: "Green", founded: 1948, emblem: "Palm Tree", motto: "Nil Desperandum" },
+  { name: "Carr", colour: "#EA580C", colourName: "Orange", founded: 1949, emblem: "Eagle", motto: "Be Prepared" },
+  { name: "Powell", colour: "#7E22CE", colourName: "Purple", founded: 1973, emblem: "Lion", motto: "From East and from West Came We" },
+]
+
+/** JSS I and JSS II are separate junior schools on the campus; each runs JSS 1–3. */
+const ARMS: { level: ClassLevel; arm: string; unit: SchoolUnit }[] = [
+  ...(["JSS1", "JSS2", "JSS3"] as ClassLevel[]).flatMap((level) => [
+    { level, arm: "A", unit: "JSS_I" as SchoolUnit },
+    { level, arm: "B", unit: "JSS_I" as SchoolUnit },
+    { level, arm: "C", unit: "JSS_II" as SchoolUnit },
+    { level, arm: "D", unit: "JSS_II" as SchoolUnit },
+  ]),
+  ...(["SSS1", "SSS2", "SSS3"] as ClassLevel[]).flatMap((level) => [
+    { level, arm: "A", unit: "SSS" as SchoolUnit },
+    { level, arm: "B", unit: "SSS" as SchoolUnit },
+    { level, arm: "C", unit: "SSS" as SchoolUnit },
+  ]),
+]
+
+const armName = (level: ClassLevel, arm: string) => `${level.slice(0, 3)} ${level.slice(3)}${arm}`
+
+const SUBJECTS: { name: string; code: string; junior: boolean; senior: boolean; category: string }[] = [
+  { name: "English Language", code: "ENG", junior: true, senior: true, category: "Core" },
+  { name: "Mathematics", code: "MTH", junior: true, senior: true, category: "Core" },
+  { name: "Civic Education", code: "CIV", junior: true, senior: true, category: "Core" },
+  { name: "Basic Science", code: "BSC", junior: true, senior: false, category: "Core" },
+  { name: "Basic Technology", code: "BTE", junior: true, senior: false, category: "Core" },
+  { name: "Social Studies", code: "SOS", junior: true, senior: false, category: "Core" },
+  { name: "Business Studies", code: "BUS", junior: true, senior: false, category: "Vocational" },
+  { name: "Cultural and Creative Arts", code: "CCA", junior: true, senior: false, category: "Vocational" },
+  { name: "Physical and Health Education", code: "PHE", junior: true, senior: false, category: "Core" },
+  { name: "Computer Studies", code: "ICT", junior: true, senior: false, category: "Vocational" },
+  { name: "Agricultural Science", code: "AGR", junior: true, senior: true, category: "Science" },
+  { name: "Yoruba", code: "YOR", junior: true, senior: true, category: "Art" },
+  { name: "French", code: "FRE", junior: true, senior: false, category: "Art" },
+  { name: "Christian Religious Studies", code: "CRS", junior: true, senior: true, category: "Art" },
+  { name: "Islamic Religious Studies", code: "IRS", junior: true, senior: true, category: "Art" },
+  { name: "Physics", code: "PHY", junior: false, senior: true, category: "Science" },
+  { name: "Chemistry", code: "CHM", junior: false, senior: true, category: "Science" },
+  { name: "Biology", code: "BIO", junior: false, senior: true, category: "Science" },
+  { name: "Further Mathematics", code: "FMT", junior: false, senior: true, category: "Science" },
+  { name: "Technical Drawing", code: "TDR", junior: false, senior: true, category: "Science" },
+  { name: "Economics", code: "ECO", junior: false, senior: true, category: "Commercial" },
+  { name: "Government", code: "GOV", junior: false, senior: true, category: "Art" },
+  { name: "Literature in English", code: "LIT", junior: false, senior: true, category: "Art" },
+  { name: "Geography", code: "GEO", junior: false, senior: true, category: "Science" },
+  { name: "Financial Accounting", code: "ACC", junior: false, senior: true, category: "Commercial" },
+  { name: "Commerce", code: "COM", junior: false, senior: true, category: "Commercial" },
+  { name: "Data Processing", code: "DPR", junior: false, senior: true, category: "Vocational" },
+]
+
+const CHECKLIST: { name: string; quantity: number; category: string; description?: string }[] = [
+  { name: "Mattress (6ft × 3ft, 6 inches thick)", quantity: 1, category: "Bedding", description: "Covered with a white mattress cover" },
+  { name: "White bedsheets", quantity: 3, category: "Bedding" },
+  { name: "Pillow with white pillowcases", quantity: 1, category: "Bedding", description: "Two pillowcases" },
+  { name: "Blanket", quantity: 1, category: "Bedding" },
+  { name: "Treated mosquito net", quantity: 1, category: "Bedding" },
+  { name: "Bucket with lid", quantity: 2, category: "Toiletries" },
+  { name: "Towels", quantity: 2, category: "Toiletries" },
+  { name: "Bathroom slippers", quantity: 1, category: "Toiletries" },
+  { name: "Toiletries pack (soap, sponge, toothbrush, toothpaste, cream)", quantity: 1, category: "Toiletries" },
+  { name: "Toilet rolls", quantity: 12, category: "Toiletries" },
+  { name: "Laundry detergent (500g)", quantity: 2, category: "Toiletries" },
+  {
+    name: "Plate, cup, spoon and fork (plastic or stainless)",
+    quantity: 1,
+    category: "Kitchen",
+    description: "Marked with the student's name",
+  },
+  { name: "Food flask", quantity: 1, category: "Kitchen" },
+  { name: "Clothes hangers", quantity: 12, category: "Clothing" },
+  { name: "School uniforms (complete sets)", quantity: 3, category: "Clothing" },
+  { name: "House wear in house colour", quantity: 2, category: "Clothing" },
+  { name: "School sportswear", quantity: 1, category: "Clothing" },
+  { name: "Black sandals", quantity: 1, category: "Clothing", description: "One pair" },
+  { name: "White canvas shoes", quantity: 1, category: "Clothing", description: "One pair" },
+  { name: "Padlocks", quantity: 2, category: "General", description: "For locker and box" },
+  { name: "Rechargeable torchlight", quantity: 1, category: "General" },
+  { name: "Cutlass and hoe (labelled)", quantity: 1, category: "General", description: "For manual labour" },
+  { name: "Broom", quantity: 1, category: "General" },
+  { name: "Mathematical set", quantity: 1, category: "Study" },
+  { name: "Bible or Qur'an", quantity: 1, category: "Study" },
+]
+
+async function seedBase() {
+  // First admin. In production it comes only from the env; nothing is invented.
+  const admins = await prisma.user.count({ where: { role: "SUPER_ADMIN" } })
+  const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase()
+  const password = process.env.SEED_ADMIN_PASSWORD
+  if (admins === 0) {
+    if (email && password && password.length >= 10) {
+      await prisma.user.create({
+        data: {
+          email,
+          name: "System Administrator",
+          role: "SUPER_ADMIN",
+          password: await bcrypt.hash(password, 10),
+          mustChangePassword: true,
+        },
+      })
+      console.log(`✔ Super admin created: ${email} (must change password at first sign-in)`)
+    } else {
+      console.warn("⚠ No super admin yet. Set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD (10+ characters) and restart.")
+    }
+  }
+
+  for (const house of HOUSES) {
+    await prisma.house.upsert({ where: { name: house.name }, create: house, update: {} })
+  }
+  for (const arm of ARMS) {
+    await prisma.classArm.upsert({
+      where: { level_arm: { level: arm.level, arm: arm.arm } },
+      create: { name: armName(arm.level, arm.arm), level: arm.level, arm: arm.arm, unit: arm.unit },
+      update: {},
+    })
+  }
+  for (const subject of SUBJECTS) {
+    await prisma.subject.upsert({
+      where: { code: subject.code },
+      create: { name: subject.name, code: subject.code, forJunior: subject.junior, forSenior: subject.senior, category: subject.category },
+      update: {},
+    })
+  }
+
+  // Offer every subject in every arm it belongs to. Existing assignments (and
+  // their teachers) are left alone.
+  const [arms, subjects] = await Promise.all([prisma.classArm.findMany(), prisma.subject.findMany()])
+  const offered = arms.flatMap((arm) =>
+    subjects.filter((s) => (arm.level.startsWith("SSS") ? s.forSenior : s.forJunior)).map((s) => ({ classArmId: arm.id, subjectId: s.id }))
+  )
+  await prisma.classSubject.createMany({ data: offered, skipDuplicates: true })
+
+  if ((await prisma.academicSession.count()) === 0) {
+    await prisma.academicSession.create({
+      data: {
+        name: "2026/2027",
+        isCurrent: true,
+        startsOn: new Date("2026-09-14"),
+        endsOn: new Date("2027-07-23"),
+        terms: {
+          create: [
+            {
+              name: "FIRST",
+              startsOn: new Date("2026-09-14"),
+              endsOn: new Date("2026-12-11"),
+              nextTermBegins: new Date("2027-01-05"),
+              daysOpened: 62,
+            },
+            {
+              name: "SECOND",
+              isCurrent: true,
+              startsOn: new Date("2027-01-05"),
+              endsOn: new Date("2027-04-02"),
+              nextTermBegins: new Date("2027-04-26"),
+              daysOpened: 60,
+            },
+            { name: "THIRD", startsOn: new Date("2027-04-26"), endsOn: new Date("2027-07-23"), daysOpened: 60 },
+          ],
+        },
+      },
+    })
+    console.log("✔ Session 2026/2027 created (Second Term current)")
+  }
+
+  if ((await prisma.checklistItem.count()) === 0) {
+    await prisma.checklistItem.createMany({ data: CHECKLIST.map((item, i) => ({ ...item, sortOrder: i })) })
+  }
+  await prisma.schoolSetting.upsert({
+    where: { id: "school" },
+    create: { id: "school", bankName: "To be set by the bursar", bankAccountName: "Government College Ibadan" },
+    update: {},
+  })
+  console.log("✔ Base records in place: houses, classes, subjects, checklist, settings")
+}
+
+// ─── Demo data ─────────────────────────────────────────────────────────────
+
+const FIRST = [
+  "Adebayo",
+  "Oluwaseun",
+  "Tobiloba",
+  "Ayomide",
+  "Damilare",
+  "Ifeoluwa",
+  "Chukwuemeka",
+  "Emeka",
+  "Ibrahim",
+  "Abdulrahman",
+  "Femi",
+  "Kolawole",
+  "Tunde",
+  "Segun",
+  "Olumide",
+  "Babatunde",
+  "Kehinde",
+  "Taiwo",
+  "Oluwatobi",
+  "Samuel",
+  "David",
+  "Daniel",
+  "Joshua",
+  "Michael",
+  "Yusuf",
+  "Mustapha",
+  "Chinedu",
+  "Obinna",
+  "Uche",
+  "Gbenga",
+  "Opeyemi",
+  "Toluwani",
+  "Inioluwa",
+  "Demilade",
+  "Ayodeji",
+  "Victor",
+  "Praise",
+  "Favour",
+  "Emmanuel",
+  "Akorede",
+]
+const LAST = [
+  "Adeyemi",
+  "Ogunleye",
+  "Okafor",
+  "Balogun",
+  "Adebayo",
+  "Olawale",
+  "Akinola",
+  "Afolabi",
+  "Oyelaran",
+  "Ladipo",
+  "Bello",
+  "Lawal",
+  "Okonkwo",
+  "Eze",
+  "Adeleke",
+  "Ajayi",
+  "Babalola",
+  "Ogundipe",
+  "Fashola",
+  "Oyewole",
+  "Alabi",
+  "Salami",
+  "Ogunbiyi",
+  "Adegoke",
+  "Ilori",
+  "Oladipo",
+  "Ayodele",
+  "Ojo",
+  "Akande",
+  "Olaniyan",
+]
+
+/** Deterministic pseudo-random numbers, so the demo looks the same every time. */
+function rng(seed: number) {
+  let s = seed
+  return () => {
+    s = (s * 1664525 + 1013904223) % 4294967296
+    return s / 4294967296
+  }
+}
+
+async function makeUser(data: { email?: string; username?: string; name: string; role: UserRole; phone?: string }, passwordHash: string) {
+  const where = data.email ? { email: data.email } : { username: data.username! }
+  return prisma.user.upsert({ where, create: { ...data, password: passwordHash }, update: {} })
+}
+
+async function seedDemo() {
+  if (process.env.NODE_ENV === "production") {
+    console.warn("⚠ Refusing to load demo data in production.")
+    return
+  }
+  if (await prisma.student.count()) {
+    console.log("• Demo data skipped: students already exist.")
+    return
+  }
+  const random = rng(1929)
+  const pick = <T>(list: T[]) => list[Math.floor(random() * list.length)]
+  const demoPassword = await bcrypt.hash("Demo-GCI-2026", 10)
+
+  // Staff of every role.
+  const staffSpecs: { email: string; name: string; role: UserRole; designation: string; title: string }[] = [
+    { email: "principal@gci.demo", name: "Remi Adelabu", role: "PRINCIPAL", designation: "Principal, Senior School", title: "Mr" },
+    { email: "bursar@gci.demo", name: "Folake Ogunsanya", role: "BURSAR", designation: "Bursar", title: "Mrs" },
+    { email: "housemaster@gci.demo", name: "Kunle Adeniran", role: "HOUSE_MASTER", designation: "Swanston House Master", title: "Mr" },
+    { email: "store@gci.demo", name: "Bisi Alade", role: "STORE_KEEPER", designation: "Store Keeper", title: "Mrs" },
+    { email: "buttery@gci.demo", name: "Sola Akintola", role: "BUTTERY_OPERATOR", designation: "Buttery Manager", title: "Mr" },
+  ]
+  const teacherNames = [
+    "Adewale Oyediran",
+    "Chioma Nwosu",
+    "Rasheed Akanbi",
+    "Yetunde Ojo",
+    "Peter Okoro",
+    "Hauwa Abdullahi",
+    "Tayo Bamidele",
+    "Grace Ekpo",
+    "Lanre Ogunbanjo",
+    "Funmi Adeoye",
+  ]
+  teacherNames.forEach((name, i) =>
+    staffSpecs.push({
+      email: i === 0 ? "teacher@gci.demo" : `teacher${i + 1}@gci.demo`,
+      name,
+      role: "TEACHER",
+      designation: "Subject Teacher",
+      title: i % 2 ? "Mrs" : "Mr",
+    })
+  )
+  const staff = []
+  for (const [i, spec] of staffSpecs.entries()) {
+    const user = await makeUser({ email: spec.email, name: spec.name, role: spec.role }, demoPassword)
+    staff.push(
+      await prisma.staff.upsert({
+        where: { userId: user.id },
+        create: { userId: user.id, staffNo: `GCI/STF/${String(i + 1).padStart(3, "0")}`, title: spec.title, designation: spec.designation },
+        update: {},
+      })
+    )
+  }
+  const teachers = staff.slice(5)
+  const houseMaster = staff[2]
+  await prisma.house.update({ where: { name: "Swanston" }, data: { houseMasterId: houseMaster.id } })
+
+  // Teachers for subjects and form classes, spread round-robin.
+  const arms = await prisma.classArm.findMany({ orderBy: [{ level: "asc" }, { arm: "asc" }] })
+  for (const [i, arm] of arms.entries()) {
+    await prisma.classArm.update({ where: { id: arm.id }, data: { formTeacherId: teachers[i % teachers.length].id } })
+  }
+  const offerings = await prisma.classSubject.findMany({ include: { subject: true } })
+  const subjectTeacher = new Map<string, string>()
+  for (const offering of offerings) {
+    if (!subjectTeacher.has(offering.subjectId)) subjectTeacher.set(offering.subjectId, teachers[subjectTeacher.size % teachers.length].id)
+    await prisma.classSubject.update({ where: { id: offering.id }, data: { teacherId: subjectTeacher.get(offering.subjectId) } })
+  }
+
+  // Students: six per arm, mostly boarders, with a parent each (some siblings share a parent).
+  const houses = await prisma.house.findMany()
+  const parents: { id: string; lastName: string }[] = []
+  let admission = 1
+  for (const arm of arms) {
+    for (let i = 0; i < 6; i++) {
+      const lastName = pick(LAST)
+      const firstName = pick(FIRST)
+      const year = 2027 - Number(arm.level.slice(3)) - (arm.level.startsWith("SSS") ? 3 : 0)
+      const admissionNo = `GCI/${year}/${String(admission++).padStart(4, "0")}`
+      const shareParent = parents.find((p) => p.lastName === lastName && random() < 0.5)
+      let parentId = shareParent?.id
+      if (!parentId) {
+        const n = parents.length + 1
+        const user = await makeUser(
+          {
+            email: n === 1 ? "parent@gci.demo" : `parent${n}@gci.demo`,
+            name: `${pick(["Mr", "Mrs", "Dr", "Chief"])} ${pick(FIRST)} ${lastName}`,
+            role: "PARENT",
+            phone: `080${String(30000000 + n * 7919).slice(0, 8)}`,
+          },
+          demoPassword
+        )
+        const parent = await prisma.parent.create({ data: { userId: user.id, address: "Ibadan, Oyo State" } })
+        parents.push({ id: parent.id, lastName })
+        parentId = parent.id
+      }
+      const studentUser = await makeUser(
+        { username: admissionNo.toLowerCase(), name: `${firstName} ${lastName}`, role: "STUDENT" },
+        demoPassword
+      )
+      await prisma.student.create({
+        data: {
+          userId: studentUser.id,
+          admissionNo,
+          firstName,
+          lastName,
+          classArmId: arm.id,
+          houseId: pick(houses).id,
+          isBoarder: random() < 0.85,
+          stateOfOrigin: pick(["Oyo", "Ogun", "Lagos", "Osun", "Ondo", "Kwara", "Enugu", "Kano"]),
+          guardians: { create: { parentId, relationship: "Parent", isPrimary: true } },
+        },
+      })
+    }
+  }
+  console.log(`✔ ${admission - 1} demo students, ${parents.length} parents, ${staff.length} staff`)
+
+  // First-term scores, compiled and published; second term is current and billed.
+  const terms = await prisma.term.findMany({ include: { session: true } })
+  const first = terms.find((t) => t.name === "FIRST")!
+  const second = terms.find((t) => t.name === "SECOND")!
+  for (const arm of arms) {
+    const [students, armSubjects] = await Promise.all([
+      prisma.student.findMany({ where: { classArmId: arm.id } }),
+      prisma.classSubject.findMany({ where: { classArmId: arm.id }, include: { subject: true } }),
+    ])
+    const rows = students.flatMap((student) => {
+      const ability = 0.45 + random() * 0.45
+      // Seniors take nine subjects; juniors take them all except one religion.
+      const taken = arm.level.startsWith("SSS")
+        ? armSubjects.filter((s) => s.subject.category === "Core" || random() < 0.35).slice(0, 9)
+        : armSubjects.filter((s) => s.subject.code !== (random() < 0.5 ? "CRS" : "IRS"))
+      return taken.map((offering) => {
+        const ca1 = Math.round(Math.min(20, Math.max(4, 20 * (ability + (random() - 0.5) * 0.3))))
+        const ca2 = Math.round(Math.min(20, Math.max(4, 20 * (ability + (random() - 0.5) * 0.3))))
+        const exam = Math.round(Math.min(60, Math.max(10, 60 * (ability + (random() - 0.5) * 0.35))))
+        const total = ca1 + ca2 + exam
+        const { grade, remark } = gradeFor(total, arm.level)
+        return {
+          studentId: student.id,
+          subjectId: offering.subjectId,
+          termId: first.id,
+          ca1,
+          ca2,
+          exam,
+          total,
+          grade,
+          remark,
+          enteredById: offering.teacherId,
+        }
+      })
+    })
+    await prisma.score.createMany({ data: rows })
+    await compileClassReports(first.id, arm.id)
+  }
+  const reports = await prisma.termReport.findMany({ where: { termId: first.id } })
+  for (const report of reports) {
+    await prisma.termReport.update({
+      where: { id: report.id },
+      data: {
+        formTeacherComment: suggestedComment(report.average),
+        principalComment: report.average >= 50 ? "Promising. Keep it up." : "Must improve next term.",
+        timesPresent: 55 + Math.floor(random() * 8),
+        traits: {
+          Punctuality: 3 + Math.floor(random() * 3),
+          Neatness: 3 + Math.floor(random() * 3),
+          Honesty: 4 + Math.floor(random() * 2),
+          Sports: 2 + Math.floor(random() * 4),
+        },
+        status: "PUBLISHED",
+        publishedAt: new Date("2026-12-12"),
+      },
+    })
+  }
+  console.log(`✔ First-term results published for ${reports.length} students`)
+
+  // Second-term fees. Amounts are examples for the demo; the bursar sets real ones.
+  const N = (naira: number) => naira * 100
+  await prisma.feeItem.createMany({
+    data: [
+      { termId: second.id, name: "Tuition", category: "TUITION", amountKobo: N(150_000) },
+      { termId: second.id, name: "Boarding & Feeding", category: "HOSTEL", amountKobo: N(250_000), audience: "BOARDERS" },
+      { termId: second.id, name: "PTA Levy", category: "PTA_LEVY", amountKobo: N(10_000) },
+      { termId: second.id, name: "Development Levy", category: "DEVELOPMENT_LEVY", amountKobo: N(25_000) },
+      { termId: second.id, name: "ICT & E-learning", category: "ICT", amountKobo: N(15_000) },
+      { termId: second.id, name: "Medical", category: "MEDICAL", amountKobo: N(10_000) },
+      { termId: second.id, name: "Sports", category: "SPORTS", amountKobo: N(5_000) },
+      { termId: second.id, name: "WAEC / NECO Registration", category: "EXAMINATION", amountKobo: N(45_000), levels: ["SSS3"] },
+      { termId: second.id, name: "BECE Registration", category: "EXAMINATION", amountKobo: N(20_000), levels: ["JSS3"] },
+    ],
+  })
+  await generateInvoices(second.id)
+
+  // Some families have paid: some in full, some in part (recorded by the bursar).
+  const bursar = await prisma.user.findUniqueOrThrow({ where: { email: "bursar@gci.demo" } })
+  const invoices = await prisma.invoice.findMany({ where: { termId: second.id } })
+  for (const invoice of invoices) {
+    const roll = random()
+    if (roll < 0.35) {
+      await recordOfflinePayment({
+        purpose: "INVOICE",
+        channel: "BANK_TRANSFER",
+        amountKobo: invoice.totalKobo,
+        invoiceId: invoice.id,
+        recordedById: bursar.id,
+        note: "Demo: transfer seen on statement",
+      })
+    } else if (roll < 0.6) {
+      await recordOfflinePayment({
+        purpose: "INVOICE",
+        channel: "CASH",
+        amountKobo: Math.round(invoice.totalKobo * 0.6),
+        invoiceId: invoice.id,
+        recordedById: bursar.id,
+        note: "Demo: first instalment",
+      })
+    }
+  }
+  console.log(`✔ ${invoices.length} second-term invoices, some paid`)
+
+  // Store catalogue.
+  const products = [
+    { name: "School shirt (white)", sku: "UNI-SHIRT", category: "UNIFORM", price: 8_500, stock: 120, sizes: ["S", "M", "L", "XL"] },
+    {
+      name: "Khaki shorts (Junior)",
+      sku: "UNI-SHORTS",
+      category: "UNIFORM",
+      price: 7_500,
+      stock: 80,
+      sizes: ["S", "M", "L"],
+      levels: ["JSS1", "JSS2", "JSS3"],
+    },
+    {
+      name: "Khaki trousers (Senior)",
+      sku: "UNI-TROUSERS",
+      category: "UNIFORM",
+      price: 9_500,
+      stock: 70,
+      sizes: ["28", "30", "32", "34"],
+      levels: ["SSS1", "SSS2", "SSS3"],
+    },
+    { name: "School blazer", sku: "UNI-BLAZER", category: "UNIFORM", price: 35_000, stock: 25, sizes: ["S", "M", "L", "XL"] },
+    { name: "School tie", sku: "UNI-TIE", category: "UNIFORM", price: 3_500, stock: 150, sizes: [] },
+    { name: "School belt", sku: "UNI-BELT", category: "UNIFORM", price: 3_000, stock: 140, sizes: [] },
+    { name: "House T-shirt", sku: "SPT-HOUSE", category: "SPORTSWEAR", price: 6_000, stock: 200, sizes: ["S", "M", "L", "XL"] },
+    { name: "Sportswear set", sku: "SPT-SET", category: "SPORTSWEAR", price: 10_000, stock: 90, sizes: ["S", "M", "L", "XL"] },
+    { name: "New General Mathematics JSS 1", sku: "BK-NGM-J1", category: "BOOK", price: 4_500, stock: 60, sizes: [], levels: ["JSS1"] },
+    { name: "Basic Science for JSS 2", sku: "BK-BSC-J2", category: "BOOK", price: 4_200, stock: 55, sizes: [], levels: ["JSS2"] },
+    {
+      name: "New School Physics (SSS)",
+      sku: "BK-PHY-S",
+      category: "BOOK",
+      price: 6_800,
+      stock: 40,
+      sizes: [],
+      levels: ["SSS1", "SSS2", "SSS3"],
+    },
+    { name: "Exercise books (pack of 20)", sku: "STN-EXB20", category: "STATIONERY", price: 6_000, stock: 300, sizes: [] },
+    { name: "Mathematical set", sku: "STN-MATHSET", category: "STATIONERY", price: 2_500, stock: 100, sizes: [] },
+    { name: "Mattress cover (white)", sku: "HST-MCOVER", category: "HOSTEL_ITEM", price: 5_500, stock: 60, sizes: [] },
+  ] as const
+  for (const p of products) {
+    await prisma.product.create({
+      data: {
+        name: p.name,
+        sku: p.sku,
+        category: p.category,
+        priceKobo: N(p.price),
+        stock: p.stock,
+        sizes: [...p.sizes],
+        levels: "levels" in p ? [...p.levels] : [],
+      },
+    })
+  }
+
+  const butteryItems = [
+    ["Gala sausage roll", 500, "Snacks"],
+    ["Digestive biscuits", 400, "Snacks"],
+    ["Plantain chips", 300, "Snacks"],
+    ["Meat pie", 800, "Snacks"],
+    ["Bottled water (75cl)", 300, "Drinks"],
+    ["Pure water (sachet)", 50, "Drinks"],
+    ["Malt drink", 600, "Drinks"],
+    ["Soft drink (35cl)", 500, "Drinks"],
+    ["Milk sachet", 250, "Provisions"],
+    ["Chocolate drink sachet", 200, "Provisions"],
+    ["Sliced bread", 1_200, "Provisions"],
+    ["Noodles (cooked)", 900, "Food"],
+  ] as const
+  await prisma.butteryItem.createMany({
+    data: butteryItems.map(([name, price, category]) => ({ name, priceKobo: N(price), category, stock: 200 })),
+  })
+
+  // Buttery cards for boarders, PIN 2580 in the demo.
+  const pinHash = await bcrypt.hash("2580", 10)
+  const boarders = await prisma.student.findMany({ where: { isBoarder: true }, take: 40, orderBy: { admissionNo: "asc" } })
+  for (const [i, student] of boarders.entries()) {
+    await prisma.wallet.create({
+      data: { studentId: student.id, cardNumber: `62010000${String(i + 1).padStart(4, "0")}`, pinHash, dailyLimitKobo: N(3_000) },
+    })
+  }
+  const wallets = await prisma.wallet.findMany()
+  for (const wallet of wallets.slice(0, 25)) {
+    await recordOfflinePayment({
+      purpose: "WALLET_TOPUP",
+      channel: "CASH",
+      amountKobo: N(10_000),
+      walletId: wallet.id,
+      recordedById: bursar.id,
+      note: "Demo opening top-up",
+    })
+  }
+
+  const admin = await prisma.user.findFirst({ where: { role: { in: ["SUPER_ADMIN", "PRINCIPAL"] } } })
+  if (admin) {
+    await prisma.announcement.createMany({
+      data: [
+        {
+          title: "Resumption for Second Term",
+          body: "Boarders resume on Monday 4th January 2027 from 9am. Day students resume on Tuesday 5th January. Please complete fee payment and bring every item on the boarder's list.",
+          audience: "EVERYONE",
+          isPinned: true,
+          createdById: admin.id,
+        },
+        {
+          title: "First Term results are out",
+          body: "First Term 2026/2027 report cards are published. Parents can view and print them under Results.",
+          audience: "PARENTS",
+          createdById: admin.id,
+        },
+      ],
+    })
+  }
+  console.log("✔ Store, buttery items, cards and announcements created")
+  console.log(
+    "\nDemo logins (password Demo-GCI-2026): principal@gci.demo, bursar@gci.demo, teacher@gci.demo, housemaster@gci.demo, store@gci.demo, buttery@gci.demo, parent@gci.demo; students sign in with admission number, e.g. gci/2026/0001. Buttery card PIN: 2580."
+  )
+}
+
+async function main() {
+  await seedBase()
+  if (process.env.SEED_DEMO_DATA === "true") await seedDemo()
+}
+
+main()
+  .catch((error) => {
+    console.error(error)
+    process.exit(1)
+  })
+  .finally(() => prisma.$disconnect())

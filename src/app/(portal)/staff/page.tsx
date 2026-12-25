@@ -1,0 +1,123 @@
+import type { Metadata } from "next"
+import { prisma } from "@/lib/prisma"
+import { requireCapability } from "@/lib/session"
+import { ROLE_LABELS } from "@/lib/roles"
+import { formatDateTime } from "@/lib/utils"
+import { createStaff, resetLogin, setUserActive } from "@/app/actions/admin"
+import { PageHeader } from "@/components/layout/page-header"
+import { ActionForm, SubmitButton } from "@/components/forms/action-form"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input, Select } from "@/components/ui/input"
+import { Field } from "@/components/ui/label"
+import { Badge } from "@/components/ui/badge"
+import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/table"
+
+export const metadata: Metadata = { title: "Staff & Logins" }
+
+const ROLES = ["TEACHER", "PRINCIPAL", "BURSAR", "HOUSE_MASTER", "STORE_KEEPER", "BUTTERY_OPERATOR", "SUPER_ADMIN"] as const
+
+export default async function StaffPage() {
+  const me = await requireCapability("staff.manage")
+  const staff = await prisma.user.findMany({
+    where: { role: { notIn: ["PARENT", "STUDENT"] } },
+    include: { staff: true },
+    orderBy: [{ isActive: "desc" }, { role: "asc" }, { name: "asc" }],
+  })
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Staff & Logins" description="Everyone who works in the portal and what their role lets them do." />
+      <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+        <Card>
+          <Table>
+            <THead>
+              <TR>
+                <TH>Name</TH>
+                <TH>Role</TH>
+                <TH>Last sign-in</TH>
+                <TH />
+              </TR>
+            </THead>
+            <TBody>
+              {staff.map((u) => (
+                <TR key={u.id} className={u.isActive ? "" : "opacity-50"}>
+                  <TD>
+                    <p className="font-medium">
+                      {u.staff?.title} {u.name}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {u.email} {u.staff ? `· ${u.staff.staffNo}` : ""} {u.staff?.designation ? `· ${u.staff.designation}` : ""}
+                    </p>
+                  </TD>
+                  <TD>
+                    <Badge variant={u.role === "SUPER_ADMIN" || u.role === "PRINCIPAL" ? "maroon" : "default"}>{ROLE_LABELS[u.role]}</Badge>
+                  </TD>
+                  <TD className="text-xs text-muted-foreground">{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : "Never"}</TD>
+                  <TD className="space-y-1 text-right">
+                    {u.id !== me.id && (u.role !== "SUPER_ADMIN" || me.role === "SUPER_ADMIN") ? (
+                      <>
+                        <ActionForm action={resetLogin} inlineResult confirm={`New temporary password for ${u.name}?`}>
+                          <input type="hidden" name="userId" value={u.id} />
+                          <SubmitButton size="sm" variant="ghost" pendingText="…">
+                            Reset password
+                          </SubmitButton>
+                        </ActionForm>
+                        <ActionForm action={setUserActive} confirm={u.isActive ? `Stop ${u.name} signing in?` : undefined}>
+                          <input type="hidden" name="userId" value={u.id} />
+                          <input type="hidden" name="active" value={u.isActive ? "0" : "1"} />
+                          <SubmitButton size="sm" variant="ghost" pendingText="…" className={u.isActive ? "text-destructive" : ""}>
+                            {u.isActive ? "Deactivate" : "Reactivate"}
+                          </SubmitButton>
+                        </ActionForm>
+                      </>
+                    ) : null}
+                  </TD>
+                </TR>
+              ))}
+            </TBody>
+          </Table>
+        </Card>
+        <Card className="h-fit">
+          <CardHeader>
+            <CardTitle>New staff login</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ActionForm action={createStaff} resetOnSuccess inlineResult className="flex flex-col gap-3">
+              <div className="grid grid-cols-[80px_1fr] gap-2">
+                <Field label="Title" htmlFor="title">
+                  <Input id="title" name="title" placeholder="Mr" />
+                </Field>
+                <Field label="Full name" htmlFor="name">
+                  <Input id="name" name="name" required />
+                </Field>
+              </div>
+              <Field label="Email" htmlFor="email">
+                <Input id="email" name="email" type="email" required />
+              </Field>
+              <Field label="Role" htmlFor="role">
+                <Select id="role" name="role" defaultValue="TEACHER">
+                  {ROLES.filter((r) => r !== "SUPER_ADMIN" || me.role === "SUPER_ADMIN").map((r) => (
+                    <option key={r} value={r}>
+                      {ROLE_LABELS[r]}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Designation" htmlFor="designation">
+                <Input id="designation" name="designation" placeholder="Chemistry Teacher" />
+              </Field>
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="Phone" htmlFor="phone">
+                  <Input id="phone" name="phone" inputMode="tel" />
+                </Field>
+                <Field label="Staff no." htmlFor="staffNo">
+                  <Input id="staffNo" name="staffNo" placeholder="Auto" />
+                </Field>
+              </div>
+              <SubmitButton>Create login</SubmitButton>
+            </ActionForm>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,197 @@
+import type { Metadata } from "next"
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { Printer } from "lucide-react"
+import { prisma } from "@/lib/prisma"
+import { requireCapability } from "@/lib/session"
+import { can } from "@/lib/roles"
+import { formatDate, formatDateTime, fullName, labelize, naira } from "@/lib/utils"
+import { termLabel } from "@/lib/terms"
+import { recordPayment, cancelInvoice } from "@/app/actions/fees"
+import { PageHeader } from "@/components/layout/page-header"
+import { ActionForm, SubmitButton } from "@/components/forms/action-form"
+import { PrintButton } from "@/components/forms/print-button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input, Select } from "@/components/ui/input"
+import { Field } from "@/components/ui/label"
+import { StatusBadge, Badge } from "@/components/ui/badge"
+import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table"
+
+export const metadata: Metadata = { title: "Invoice" }
+
+export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requireCapability("fees.view")
+  const { id } = await params
+  const invoice = await prisma.invoice.findUnique({
+    where: { id },
+    include: {
+      student: { include: { classArm: true, guardians: { include: { parent: { include: { user: true } } } } } },
+      term: { include: { session: true } },
+      lines: true,
+      payments: { orderBy: { createdAt: "desc" } },
+    },
+  })
+  if (!invoice) notFound()
+  const balance = invoice.totalKobo - invoice.paidKobo
+  const canRecord = can(user.role, "payments.record") && invoice.status !== "CANCELLED" && balance > 0
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={`Invoice ${invoice.number}`}
+        description={`${fullName(invoice.student)} · ${invoice.student.classArm?.name ?? ""} · ${termLabel(invoice.term)}`}
+        actions={
+          <>
+            <PrintButton>
+              <Printer /> Print
+            </PrintButton>
+            <Link
+              href={`/students/${invoice.studentId}`}
+              className="inline-flex h-10 items-center rounded-md border px-4 text-sm font-semibold hover:bg-muted"
+            >
+              Student profile
+            </Link>
+          </>
+        }
+      />
+      <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+        <div className="space-y-6">
+          <Card>
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle>Items</CardTitle>
+              <StatusBadge status={invoice.status} />
+            </CardHeader>
+            <Table>
+              <THead>
+                <TR>
+                  <TH>Description</TH>
+                  <TH>Category</TH>
+                  <TH className="text-right">Amount</TH>
+                </TR>
+              </THead>
+              <TBody>
+                {invoice.lines.map((line) => (
+                  <TR key={line.id}>
+                    <TD>{line.description}</TD>
+                    <TD className="text-muted-foreground">{labelize(line.category)}</TD>
+                    <TD className="text-right">{naira(line.amountKobo)}</TD>
+                  </TR>
+                ))}
+                <TR className="bg-muted/40 font-semibold">
+                  <TD colSpan={2}>Total</TD>
+                  <TD className="text-right">{naira(invoice.totalKobo)}</TD>
+                </TR>
+                <TR className="font-semibold text-emerald-700">
+                  <TD colSpan={2}>Paid</TD>
+                  <TD className="text-right">{naira(invoice.paidKobo)}</TD>
+                </TR>
+                <TR className="text-lg font-bold text-maroon">
+                  <TD colSpan={2}>Balance</TD>
+                  <TD className="text-right">{naira(balance)}</TD>
+                </TR>
+              </TBody>
+            </Table>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Payments</CardTitle>
+            </CardHeader>
+            <Table>
+              <THead>
+                <TR>
+                  <TH>Reference</TH>
+                  <TH>When</TH>
+                  <TH>Channel</TH>
+                  <TH>Status</TH>
+                  <TH className="text-right">Amount</TH>
+                </TR>
+              </THead>
+              <TBody>
+                {invoice.payments.length === 0 ? <EmptyRow colSpan={5}>No payments yet.</EmptyRow> : null}
+                {invoice.payments.map((p) => (
+                  <TR key={p.id}>
+                    <TD>
+                      <Link href={`/receipts/${p.reference}`} className="font-mono text-xs text-secondary hover:underline">
+                        {p.reference}
+                      </Link>
+                      {p.note ? <p className="text-xs text-muted-foreground">{p.note}</p> : null}
+                    </TD>
+                    <TD className="whitespace-nowrap text-sm">{formatDateTime(p.paidAt ?? p.createdAt)}</TD>
+                    <TD>
+                      <Badge variant="muted">{p.channel.replace("_", " ")}</Badge>
+                    </TD>
+                    <TD>
+                      <StatusBadge status={p.status} />
+                    </TD>
+                    <TD className="text-right font-semibold">{naira(p.amountKobo)}</TD>
+                  </TR>
+                ))}
+              </TBody>
+            </Table>
+          </Card>
+        </div>
+
+        <div className="no-print space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Parents</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              {invoice.student.guardians.length === 0 ? <p className="text-muted-foreground">No parent linked.</p> : null}
+              {invoice.student.guardians.map((g) => (
+                <div key={g.id}>
+                  <p className="font-medium">{g.parent.user.name}</p>
+                  <p className="text-muted-foreground">
+                    {g.parent.user.phone ?? ""} {g.parent.user.email ?? ""}
+                  </p>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+          {canRecord ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Record a payment</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ActionForm action={recordPayment} resetOnSuccess className="flex flex-col gap-3">
+                  <input type="hidden" name="invoiceId" value={invoice.id} />
+                  <Field label="Amount received (₦)" htmlFor="amount" hint={`Balance: ${naira(balance)}`}>
+                    <Input id="amount" name="amount" inputMode="decimal" defaultValue={balance / 100} required />
+                  </Field>
+                  <Field label="How it was paid" htmlFor="channel">
+                    <Select id="channel" name="channel" defaultValue="BANK_TRANSFER">
+                      <option value="BANK_TRANSFER">Bank transfer / deposit</option>
+                      <option value="CASH">Cash at the bursary</option>
+                      <option value="POS">POS</option>
+                    </Select>
+                  </Field>
+                  <Field label="Date paid" htmlFor="paidAt">
+                    <Input id="paidAt" name="paidAt" type="date" defaultValue={new Date().toISOString().slice(0, 10)} />
+                  </Field>
+                  <Field label="Paid by" htmlFor="payerName">
+                    <Input id="payerName" name="payerName" placeholder="Name on the transfer" />
+                  </Field>
+                  <Field label="Note" htmlFor="note">
+                    <Input id="note" name="note" placeholder="Bank, teller or transfer reference" />
+                  </Field>
+                  <SubmitButton>Record payment</SubmitButton>
+                </ActionForm>
+              </CardContent>
+            </Card>
+          ) : null}
+          {can(user.role, "fees.manage") && invoice.paidKobo === 0 && invoice.status !== "CANCELLED" ? (
+            <ActionForm action={cancelInvoice} confirm="Cancel this invoice? The student will no longer owe it.">
+              <input type="hidden" name="id" value={invoice.id} />
+              <SubmitButton variant="outline" className="w-full text-destructive">
+                Cancel invoice
+              </SubmitButton>
+            </ActionForm>
+          ) : null}
+          <p className="text-xs text-muted-foreground">Created {formatDate(invoice.createdAt)}</p>
+        </div>
+      </div>
+    </div>
+  )
+}

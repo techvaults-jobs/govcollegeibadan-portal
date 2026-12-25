@@ -1,0 +1,77 @@
+import { clsx, type ClassValue } from "clsx"
+import { twMerge } from "tailwind-merge"
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs))
+}
+
+/** ₦125,000 from 12500000 kobo. Kobo show only when there are any. */
+export function naira(kobo: number | null | undefined) {
+  const value = (kobo ?? 0) / 100
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(value)
+}
+
+/**
+ * Kobo from what a person typed in naira ("125,000", "1500.50"). Returns null
+ * for anything that is not a non-negative amount, so a form can refuse it
+ * instead of saving ₦0.
+ */
+export function toKobo(input: unknown): number | null {
+  const text = String(input ?? "").replace(/[₦,\s]/g, "")
+  if (!/^\d+(\.\d{1,2})?$/.test(text)) return null
+  return Math.round(Number(text) * 100)
+}
+
+/**
+ * Dates are always shown in Lagos time. Without a time zone the server (UTC on
+ * Railway) prints times an hour behind the school's clocks, and a page drawn on
+ * the server disagrees with the same page in the browser.
+ */
+export function formatDate(date: Date | string | null | undefined) {
+  if (!date) return "—"
+  return new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", year: "numeric", month: "short", day: "numeric" }).format(
+    new Date(date)
+  )
+}
+
+export function formatDateTime(date: Date | string | null | undefined) {
+  if (!date) return "—"
+  return new Intl.DateTimeFormat("en-NG", {
+    timeZone: "Africa/Lagos",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(date))
+}
+
+/** Midnight at the start of today in Lagos, as a UTC instant. Lagos has no DST. */
+export function startOfLagosDay(now = new Date()) {
+  const lagos = new Date(now.getTime() + 60 * 60 * 1000)
+  lagos.setUTCHours(0, 0, 0, 0)
+  return new Date(lagos.getTime() - 60 * 60 * 1000)
+}
+
+export function labelize(value: string) {
+  return value
+    .toLowerCase()
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ")
+}
+
+export function fullName(person: { firstName: string; lastName: string; otherNames?: string | null }) {
+  return [person.lastName.toUpperCase(), person.firstName, person.otherNames].filter(Boolean).join(" ")
+}
+
+export function ordinal(n: number) {
+  const s = ["th", "st", "nd", "rd"]
+  const v = n % 100
+  return n + (s[(v - 20) % 10] || s[v] || s[0])
+}

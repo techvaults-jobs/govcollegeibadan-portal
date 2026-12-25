@@ -1,0 +1,360 @@
+import type { Metadata } from "next"
+import Link from "next/link"
+import { AlertTriangle, BedDouble, CreditCard, GraduationCap, Receipt, ShoppingCart, Users, Wallet } from "lucide-react"
+import { prisma } from "@/lib/prisma"
+import { requireUser, familyStudentIds, type CurrentUser } from "@/lib/session"
+import { getCurrentTerm, TERM_LABELS } from "@/lib/terms"
+import { can } from "@/lib/roles"
+import { formatDateTime, fullName, naira, ordinal, startOfLagosDay } from "@/lib/utils"
+import { PageHeader, Stat, EmptyState } from "@/components/layout/page-header"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { StatusBadge, Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table"
+
+export const metadata: Metadata = { title: "Dashboard" }
+
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
+  const user = await requireUser()
+  const { denied } = await searchParams
+  const firstName = user.name.replace(/^(Mr|Mrs|Ms|Miss|Dr|Chief|Prof|Engr)\.?\s+/i, "").split(" ")[0]
+  return (
+    <div className="space-y-6">
+      <PageHeader title={`Welcome, ${firstName}`} description="Here is what needs your attention today." />
+      {denied ? (
+        <p className="flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <AlertTriangle className="h-4 w-4" /> That page is not part of your role, so you were brought back here.
+        </p>
+      ) : null}
+      <Announcements user={user} />
+      {user.role === "PARENT" || user.role === "STUDENT" ? <FamilyDashboard user={user} /> : <StaffDashboard user={user} />}
+    </div>
+  )
+}
+
+async function Announcements({ user }: { user: CurrentUser }) {
+  const audience = user.role === "PARENT" ? "PARENTS" : user.role === "STUDENT" ? "STUDENTS" : "STAFF"
+  const pinned = await prisma.announcement.findMany({
+    where: { isPinned: true, audience: { in: ["EVERYONE", audience] } },
+    orderBy: { createdAt: "desc" },
+    take: 2,
+  })
+  if (pinned.length === 0) return null
+  return (
+    <div className="space-y-2">
+      {pinned.map((a) => (
+        <div key={a.id} className="rounded-lg border-l-4 border-gold bg-gold-50 px-4 py-3">
+          <p className="font-heading font-bold text-navy">{a.title}</p>
+          <p className="mt-0.5 text-sm text-navy/80">{a.body}</p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+async function StaffDashboard({ user }: { user: CurrentUser }) {
+  const term = await getCurrentTerm()
+  const today = startOfLagosDay()
+  const showMoney = can(user.role, "fees.view")
+
+  const [students, boarders, billed, todayPayments, recent, ordersToPack, butteryToday, myClasses] = await Promise.all([
+    prisma.student.count({ where: { status: "ACTIVE" } }),
+    prisma.student.count({ where: { status: "ACTIVE", isBoarder: true } }),
+    term
+      ? prisma.invoice.aggregate({ where: { termId: term.id, status: { not: "CANCELLED" } }, _sum: { totalKobo: true, paidKobo: true } })
+      : null,
+    showMoney
+      ? prisma.payment.aggregate({ where: { status: "SUCCESS", paidAt: { gte: today } }, _sum: { amountKobo: true }, _count: true })
+      : null,
+    showMoney
+      ? prisma.payment.findMany({
+          where: { status: "SUCCESS" },
+          orderBy: { paidAt: "desc" },
+          take: 8,
+          include: {
+            invoice: { include: { student: true } },
+            order: { include: { student: true } },
+            wallet: { include: { student: true } },
+          },
+        })
+      : [],
+    can(user.role, "store.view") ? prisma.storeOrder.count({ where: { status: "PAID" } }) : 0,
+    can(user.role, "buttery.sell") || can(user.role, "buttery.manage")
+      ? prisma.walletTransaction.aggregate({
+          where: { type: "PURCHASE", createdAt: { gte: today } },
+          _sum: { amountKobo: true },
+          _count: true,
+        })
+      : null,
+    user.staffId
+      ? prisma.classSubject.findMany({
+          where: { teacherId: user.staffId },
+          include: { classArm: true, subject: true },
+          orderBy: { classArm: { name: "asc" } },
+        })
+      : [],
+  ])
+
+  const billedKobo = billed?._sum.totalKobo ?? 0
+  const paidKobo = billed?._sum.paidKobo ?? 0
+  const rate = billedKobo ? Math.round((paidKobo / billedKobo) * 100) : 0
+
+  return (
+    <>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat
+          label="Active students"
+          value={students.toLocaleString()}
+          hint={`${boarders} boarders`}
+          icon={<GraduationCap className="h-5 w-5" />}
+        />
+        {showMoney ? (
+          <>
+            <Stat
+              label="Collected this term"
+              value={naira(paidKobo)}
+              hint={`${rate}% of ${naira(billedKobo)} billed`}
+              tone="green"
+              icon={<Receipt className="h-5 w-5" />}
+            />
+            <Stat
+              label="Outstanding"
+              value={naira(billedKobo - paidKobo)}
+              hint={term ? TERM_LABELS[term.name] : "No current term"}
+              tone="maroon"
+              icon={<AlertTriangle className="h-5 w-5" />}
+            />
+            <Stat
+              label="Received today"
+              value={naira(todayPayments?._sum.amountKobo ?? 0)}
+              hint={`${todayPayments?._count ?? 0} payments`}
+              tone="gold"
+              icon={<CreditCard className="h-5 w-5" />}
+            />
+          </>
+        ) : null}
+        {ordersToPack ? (
+          <Stat label="Store orders to pack" value={ordersToPack} tone="gold" icon={<ShoppingCart className="h-5 w-5" />} />
+        ) : null}
+        {butteryToday ? (
+          <Stat
+            label="Buttery sales today"
+            value={naira(-(butteryToday._sum.amountKobo ?? 0))}
+            hint={`${butteryToday._count} sales`}
+            tone="maroon"
+            icon={<Wallet className="h-5 w-5" />}
+          />
+        ) : null}
+        {user.role === "HOUSE_MASTER" ? (
+          <Stat label="Boarders" value={boarders} tone="maroon" icon={<BedDouble className="h-5 w-5" />} />
+        ) : null}
+      </div>
+
+      {myClasses.length > 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>My classes and subjects</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            {myClasses.map((c) => (
+              <Button key={c.id} asChild variant="outline" size="sm">
+                <Link href={`/results/scores?class=${c.classArmId}&subject=${c.subjectId}`}>
+                  {c.classArm.name} · {c.subject.name}
+                </Link>
+              </Button>
+            ))}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {showMoney ? (
+        <Card>
+          <CardHeader className="flex-row items-center justify-between">
+            <CardTitle>Latest payments</CardTitle>
+            <Button asChild variant="link" size="sm">
+              <Link href="/fees/payments">All payments</Link>
+            </Button>
+          </CardHeader>
+          <Table>
+            <THead>
+              <TR>
+                <TH>When</TH>
+                <TH>Student</TH>
+                <TH>For</TH>
+                <TH>Channel</TH>
+                <TH className="text-right">Amount</TH>
+              </TR>
+            </THead>
+            <TBody>
+              {recent.length === 0 ? <EmptyRow colSpan={5}>No payments yet.</EmptyRow> : null}
+              {recent.map((p) => {
+                const student = p.invoice?.student ?? p.order?.student ?? p.wallet?.student
+                return (
+                  <TR key={p.id}>
+                    <TD className="whitespace-nowrap text-muted-foreground">{formatDateTime(p.paidAt)}</TD>
+                    <TD>{student ? fullName(student) : (p.payerName ?? "—")}</TD>
+                    <TD>{{ INVOICE: "School fees", STORE_ORDER: "Store order", WALLET_TOPUP: "Buttery top-up" }[p.purpose]}</TD>
+                    <TD>
+                      <Badge variant="muted">{p.channel.replace("_", " ")}</Badge>
+                    </TD>
+                    <TD className="text-right font-semibold">{naira(p.amountKobo)}</TD>
+                  </TR>
+                )
+              })}
+            </TBody>
+          </Table>
+        </Card>
+      ) : null}
+
+      <QuickLinks role={user.role} />
+    </>
+  )
+}
+
+function QuickLinks({ role }: { role: CurrentUser["role"] }) {
+  const links = [
+    { href: "/fees/invoices", label: "Record a payment", show: can(role, "payments.record") },
+    { href: "/fees", label: "Set term fees", show: can(role, "fees.manage") },
+    { href: "/students/new", label: "Add a student", show: can(role, "students.manage") },
+    { href: "/results/scores", label: "Enter scores", show: can(role, "scores.enter") },
+    { href: "/results/reports", label: "Compile report cards", show: can(role, "results.compile") },
+    { href: "/hostel/clearance", label: "Resumption check", show: can(role, "hostel.manage") },
+    { href: "/store/orders", label: "Store orders", show: can(role, "store.manage") },
+    { href: "/buttery", label: "Open the buttery till", show: can(role, "buttery.sell") },
+  ].filter((l) => l.show)
+  if (links.length === 0) return null
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Quick actions</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-wrap gap-2">
+        {links.map((l) => (
+          <Button key={l.href} asChild variant="secondary" size="sm">
+            <Link href={l.href}>{l.label}</Link>
+          </Button>
+        ))}
+      </CardContent>
+    </Card>
+  )
+}
+
+async function FamilyDashboard({ user }: { user: CurrentUser }) {
+  const ids = (await familyStudentIds(user)) ?? []
+  const term = await getCurrentTerm()
+  if (ids.length === 0) {
+    return (
+      <EmptyState title="No student linked yet">
+        Your login is not yet linked to a student. Please contact the bursary with your child&apos;s admission number.
+      </EmptyState>
+    )
+  }
+  const children = await prisma.student.findMany({
+    where: { id: { in: ids } },
+    include: {
+      classArm: true,
+      house: true,
+      wallet: true,
+      invoices: term ? { where: { termId: term.id } } : false,
+      reports: {
+        where: { status: "PUBLISHED" },
+        include: { term: { include: { session: true } } },
+        orderBy: { publishedAt: "desc" },
+        take: 1,
+      },
+    },
+  })
+  return (
+    <div className="grid gap-5 lg:grid-cols-2">
+      {children.map((child) => {
+        const invoice = child.invoices?.[0]
+        const report = child.reports[0]
+        const owed = invoice ? invoice.totalKobo - invoice.paidKobo : 0
+        return (
+          <Card key={child.id} className="overflow-hidden">
+            <div className="flex items-center gap-4 border-b bg-navy px-5 py-4 text-white">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15 font-heading text-lg font-bold">
+                {child.firstName[0]}
+                {child.lastName[0]}
+              </span>
+              <div>
+                <p className="font-heading text-lg font-bold">{fullName(child)}</p>
+                <p className="text-xs text-white/75">
+                  {child.admissionNo} · {child.classArm?.name ?? "No class"} · {child.isBoarder ? "Boarder" : "Day student"}
+                </p>
+              </div>
+              {child.house ? (
+                <span
+                  className="ml-auto rounded-full px-2.5 py-1 text-xs font-semibold"
+                  style={{ backgroundColor: child.house.colour, color: "white" }}
+                >
+                  {child.house.name}
+                </span>
+              ) : null}
+            </div>
+            <CardContent className="grid gap-4 pt-5 sm:grid-cols-3">
+              <div>
+                <p className="text-xs font-semibold uppercase text-muted-foreground">This term&apos;s fees</p>
+                {invoice ? (
+                  <>
+                    <p className="mt-1 font-heading text-xl font-bold text-navy">{owed > 0 ? naira(owed) : "Paid"}</p>
+                    <StatusBadge status={invoice.status} />
+                  </>
+                ) : (
+                  <p className="mt-1 text-sm text-muted-foreground">Not billed yet</p>
+                )}
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase text-muted-foreground">Latest result</p>
+                {report ? (
+                  <>
+                    <p className="mt-1 font-heading text-xl font-bold text-navy">{report.average.toFixed(1)}%</p>
+                    <p className="text-xs text-muted-foreground">
+                      {report.position ? `${ordinal(report.position)} of ${report.classSize}` : ""} · {TERM_LABELS[report.term.name]}
+                    </p>
+                  </>
+                ) : (
+                  <p className="mt-1 text-sm text-muted-foreground">None published</p>
+                )}
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase text-muted-foreground">Buttery card</p>
+                {child.wallet ? (
+                  <>
+                    <p className="mt-1 font-heading text-xl font-bold text-navy">{naira(child.wallet.balanceKobo)}</p>
+                    {child.wallet.isFrozen ? <Badge variant="danger">Frozen</Badge> : <Badge variant="success">Active</Badge>}
+                  </>
+                ) : (
+                  <p className="mt-1 text-sm text-muted-foreground">No card</p>
+                )}
+              </div>
+            </CardContent>
+            <div className="flex flex-wrap gap-2 border-t px-5 py-3">
+              {owed > 0 ? (
+                <Button asChild size="sm">
+                  <Link href="/my/fees">Pay {naira(owed)}</Link>
+                </Button>
+              ) : null}
+              <Button asChild size="sm" variant="outline">
+                <Link href="/my/results">Results</Link>
+              </Button>
+              {child.isBoarder ? (
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/my/hostel">Hostel list</Link>
+                </Button>
+              ) : null}
+              <Button asChild size="sm" variant="outline">
+                <Link href="/my/wallet">Buttery card</Link>
+              </Button>
+            </div>
+          </Card>
+        )
+      })}
+      {user.role === "PARENT" ? (
+        <p className="flex items-center gap-2 text-xs text-muted-foreground lg:col-span-2">
+          <Users className="h-4 w-4" /> Not seeing all your children? Ask the bursary to link them to your login.
+        </p>
+      ) : null}
+    </div>
+  )
+}

@@ -1,0 +1,77 @@
+{
+  "name": "gci-portal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Government College Ibadan school portal: fees, results, hostel, store and buttery cards.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start -p ${PORT:-3000}",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"prisma/**/*.ts\" \"scripts/**/*.{ts,mjs}\"",
+    "verify": "npm run typecheck && npm run lint",
+    "release:check": "npm run verify && npm run schema:check && next build",
+    "hooks:install": "git config core.hooksPath .githooks && echo \"Git hooks on: checks run before every push.\"",
+    "setup": "prisma generate && prisma db push && npm run db:seed",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:studio": "prisma studio",
+    "db:seed": "tsx --conditions=react-server prisma/seed.ts",
+    "db:seed-demo": "SEED_DEMO_DATA=true tsx --conditions=react-server prisma/seed.ts",
+    "schema:check": "tsx --env-file-if-exists=.env scripts/schema-guard.ts check",
+    "check:all": "tsx --conditions=react-server scripts/check-money.ts",
+    "smoke": "node scripts/smoke-test.mjs",
+    "deploy:build": "prisma validate && prisma generate && tsc --noEmit && eslint . --quiet && next build",
+    "deploy:start": "prisma generate && tsx scripts/schema-guard.ts apply && tsx --conditions=react-server prisma/seed.ts && next start -p ${PORT:-3000}"
+  },
+  "prisma": {
+    "seed": "tsx --conditions=react-server prisma/seed.ts"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "@radix-ui/react-dialog": "^1.3.6",
+    "@radix-ui/react-dropdown-menu": "^2.3.1",
+    "@radix-ui/react-label": "^2.1.21",
+    "@radix-ui/react-slot": "^1.5.4",
+    "bcryptjs": "^3.0.3",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "date-fns": "^4.4.0",
+    "lucide-react": "^1.96.0",
+    "next": "^16.5.3",
+    "next-auth": "^4.24.15",
+    "prisma": "^6.19.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.7.3",
+    "tsx": "^4.23.16",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.7.1",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "postcss": "^8.5.35",
+    "prettier": "^3.6.2",
+    "tailwindcss": "^3.4.19",
+    "tailwindcss-animate": "^1.0.7",
+    "typescript": "^5.9.3"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "esbuild@0.28.2": true,
+    "prisma@6.19.3": true
+  }
+}
