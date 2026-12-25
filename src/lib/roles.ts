@@ -27,6 +27,8 @@ const CAPABILITIES = {
   /** Enter scores for any subject, not only the ones assigned to you. */
   "scores.any": ["SUPER_ADMIN", "PRINCIPAL"],
   "results.compile": ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"],
+  "attendance.mark": ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"],
+  "students.import": ["SUPER_ADMIN", "PRINCIPAL"],
   "results.publish": ["SUPER_ADMIN", "PRINCIPAL"],
   "fees.view": ["SUPER_ADMIN", "PRINCIPAL", "BURSAR"],
   "fees.manage": ["SUPER_ADMIN", "BURSAR"],

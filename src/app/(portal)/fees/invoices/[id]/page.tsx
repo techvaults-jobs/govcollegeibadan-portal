@@ -54,7 +54,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           </>
         }
       />
-      <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-6">
           <Card>
             <CardHeader className="flex-row items-center justify-between">

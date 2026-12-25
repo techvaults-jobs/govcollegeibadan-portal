@@ -16,20 +16,22 @@ export function ReportCard({ data }: { data: ReportCardData }) {
 
   return (
     <article className="mx-auto max-w-4xl bg-white text-[13px] text-navy-900 shadow-sm print:shadow-none">
-      <header className="flex items-center gap-4 border-b-4 border-maroon bg-navy px-6 py-4 text-white print:bg-navy">
-        <Image src="/brand/shield.png" alt="" width={58} height={68} />
-        <div className="flex-1 text-center">
-          <p className="font-heading text-2xl font-bold uppercase tracking-wide">Government College Ibadan</p>
-          <p className="text-xs text-white/80">Abeokuta Express Road, Apata, Ibadan, Oyo State · governmentcollegeibadan@gmail.com</p>
+      <header className="flex items-center gap-3 border-b-4 border-maroon bg-navy px-4 py-4 text-white sm:gap-4 sm:px-6 print:bg-navy">
+        <Image src="/brand/shield.png" alt="" width={58} height={68} className="h-12 w-auto sm:h-[68px]" />
+        <div className="min-w-0 flex-1 text-center">
+          <p className="font-heading text-lg font-bold uppercase leading-tight tracking-wide sm:text-2xl">Government College Ibadan</p>
+          <p className="hidden text-xs text-white/80 sm:block">
+            Abeokuta Express Road, Apata, Ibadan, Oyo State · governmentcollegeibadan@gmail.com
+          </p>
           <p className="mt-1 font-display text-[11px] font-bold uppercase tracking-[0.3em] text-gold">Learning to Serve</p>
         </div>
-        <Image src="/brand/shield.png" alt="" width={58} height={68} className="opacity-0 sm:opacity-100" />
+        <Image src="/brand/shield.png" alt="" width={58} height={68} className="hidden sm:block" />
       </header>
-      <div className="bg-gold py-1.5 text-center font-heading text-sm font-bold uppercase tracking-[0.2em] text-navy-900">
+      <div className="bg-gold px-3 py-1.5 text-center font-heading text-xs font-bold uppercase tracking-[0.12em] text-navy-900 sm:text-sm sm:tracking-[0.2em]">
         Student&apos;s Report · {TERM_LABELS[term.name]} · {term.session.name} Session
       </div>
 
-      <section className="grid grid-cols-2 gap-x-6 gap-y-1.5 border-b px-6 py-4 sm:grid-cols-4">
+      <section className="grid grid-cols-2 gap-x-4 gap-y-2 border-b px-4 py-4 sm:grid-cols-4 sm:gap-x-6 sm:px-6">
         <Info label="Name" value={fullName(student)} wide />
         <Info label="Admission no." value={student.admissionNo} />
         <Info label="Class" value={report.classArmName} />
@@ -44,8 +46,8 @@ export function ReportCard({ data }: { data: ReportCardData }) {
         <Info label="Next term begins" value={formatDate(term.nextTermBegins)} />
       </section>
 
-      <section className="px-6 py-4">
-        <table className="w-full border-collapse text-center">
+      <section className="overflow-x-auto px-4 py-4 sm:px-6">
+        <table className="w-full min-w-[640px] border-collapse text-center print:min-w-0">
           <thead>
             <tr className="bg-navy-50 text-[11px] uppercase text-navy">
               <th className="border px-2 py-1.5 text-left">Subject</th>
@@ -81,7 +83,7 @@ export function ReportCard({ data }: { data: ReportCardData }) {
         </table>
       </section>
 
-      <section className="grid gap-4 px-6 pb-4 sm:grid-cols-2">
+      <section className="grid gap-4 px-4 pb-4 sm:grid-cols-2 sm:px-6">
         <div>
           <p className="mb-1 font-heading text-sm font-bold uppercase text-navy">Character &amp; skills</p>
           <table className="w-full border-collapse">
@@ -113,7 +115,7 @@ export function ReportCard({ data }: { data: ReportCardData }) {
         </div>
       </section>
 
-      <section className="space-y-3 border-t px-6 py-4">
+      <section className="space-y-3 border-t px-4 py-4 sm:px-6">
         <Comment
           label={`Form teacher's remark${student.classArm?.formTeacher ? ` (${student.classArm.formTeacher.title ?? ""} ${student.classArm.formTeacher.user.name})` : ""}`}
           text={report.formTeacherComment}

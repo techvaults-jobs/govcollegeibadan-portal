@@ -46,7 +46,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
   return (
     <div className="space-y-6">
       <PageHeader title={arm.name} description={`${arm.students.length} active students`} />
-      <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card>
           <CardHeader>
             <CardTitle>Subjects &amp; teachers</CardTitle>
@@ -56,7 +56,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
             <ActionForm action={setSubjectTeachers} className="space-y-2">
               <input type="hidden" name="classArmId" value={arm.id} />
               {arm.subjects.map((o) => (
-                <div key={o.id} className="grid grid-cols-[1fr_1fr] items-center gap-3 border-b py-1.5">
+                <div key={o.id} className="grid grid-cols-[minmax(0,1fr)_1fr] items-center gap-3 border-b py-1.5">
                   <span className="text-sm font-medium">{o.subject.name}</span>
                   <Select
                     name={`teacher_${o.id}`}

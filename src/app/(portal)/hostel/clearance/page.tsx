@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
+import { can } from "@/lib/roles"
 import { getCurrentTerm } from "@/lib/terms"
 import { fullName } from "@/lib/utils"
 import { PageHeader, EmptyState, Stat } from "@/components/layout/page-header"
@@ -13,7 +14,8 @@ import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table
 export const metadata: Metadata = { title: "Resumption Check" }
 
 export default async function ClearancePage({ searchParams }: { searchParams: Promise<{ house?: string; q?: string; state?: string }> }) {
-  await requireCapability("hostel.manage")
+  const user = await requireCapability("hostel.view")
+  const manage = can(user.role, "hostel.manage")
   const params = await searchParams
   const term = await getCurrentTerm()
   if (!term) return <EmptyState title="No current term" />
@@ -109,12 +111,12 @@ export default async function ClearancePage({ searchParams }: { searchParams: Pr
                   </span>
                 </TD>
                 <TD className="text-right">
-                  {paid ? (
+                  {paid && manage ? (
                     <Link href={`/hostel/clearance/${s.id}`} className="text-sm font-semibold text-secondary hover:underline">
                       {state === "cleared" ? "View" : "Check items"}
                     </Link>
                   ) : (
-                    <span className="text-xs text-muted-foreground">Bursary first</span>
+                    <span className="text-xs text-muted-foreground">{paid ? "" : "Bursary first"}</span>
                   )}
                 </TD>
               </TR>

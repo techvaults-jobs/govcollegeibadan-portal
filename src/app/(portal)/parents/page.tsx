@@ -39,7 +39,7 @@ export default async function ParentsPage({ searchParams }: { searchParams: Prom
         title="Parents"
         description="Parent and guardian logins. A parent sees fees, results, hostel lists, orders and buttery cards for the children linked to them."
       />
-      <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-3">
           <UrlSearch placeholder="Name, email or phone" />
           <Card>

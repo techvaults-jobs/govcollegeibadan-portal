@@ -33,7 +33,7 @@ export function Till({ items }: { items: Item[] }) {
   const lookup = () => startLookup(async () => setOwner(await findCard(card)))
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-3">
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant={category ? "outline" : "secondary"} onClick={() => setCategory("")}>
@@ -72,7 +72,16 @@ export function Till({ items }: { items: Item[] }) {
         </div>
       </div>
 
-      <div className="surface-card h-fit space-y-4 p-5 xl:sticky xl:top-20">
+      {total > 0 ? (
+        <a
+          href="#checkout"
+          className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between rounded-xl bg-maroon px-4 py-3 text-white shadow-lg xl:hidden"
+        >
+          <span className="text-sm">{lines.reduce((n, [, q]) => n + q, 0)} items</span>
+          <span className="font-heading text-lg font-bold">Checkout {naira(total)} ↓</span>
+        </a>
+      ) : null}
+      <div id="checkout" className="surface-card h-fit scroll-mt-20 space-y-4 p-5 xl:sticky xl:top-20">
         <div>
           <p className="font-heading text-lg font-bold text-navy">Sale</p>
           {lines.length === 0 ? <p className="text-sm text-muted-foreground">Tap items to add them.</p> : null}

@@ -53,6 +53,18 @@ export async function compileClassReports(termId: string, classArmId: string) {
       })
     )
   )
+  // Days present from the class register, where the form teacher has not typed a figure.
+  const present = await prisma.attendance.groupBy({
+    by: ["studentId"],
+    where: { termId, studentId: { in: ranked.map((r) => r.studentId) }, status: { in: ["PRESENT", "LATE"] } },
+    _count: true,
+  })
+  for (const row of present) {
+    await prisma.termReport.updateMany({
+      where: { studentId: row.studentId, termId, timesPresent: null },
+      data: { timesPresent: row._count },
+    })
+  }
   return { compiled: ranked.length, withoutScores: students.length - ranked.length }
 }
 

@@ -8,6 +8,7 @@ export async function TermSelect() {
     <UrlSelect
       name="term"
       placeholder="Current term"
+      className="max-sm:basis-full"
       options={terms.map((t) => ({ value: t.id, label: `${TERM_LABELS[t.name]} ${t.session.name}${t.isCurrent ? " (current)" : ""}` }))}
     />
   )

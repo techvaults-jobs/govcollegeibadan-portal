@@ -1,10 +1,20 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
+import { StackedTable } from "./stacked-table"
 
-export function Table({ className, ...props }: React.HTMLAttributes<HTMLTableElement>) {
+/**
+ * On phones every row becomes a card: each cell shows its column heading on
+ * the left (globals.css `.stack-sm`). Pass `stack={false}` for grids that
+ * must stay a grid, which then scroll sideways instead.
+ */
+export function Table({ className, stack = true, ...props }: React.HTMLAttributes<HTMLTableElement> & { stack?: boolean }) {
   return (
     <div className="relative w-full overflow-x-auto">
-      <table className={cn("w-full caption-bottom text-sm", className)} {...props} />
+      {stack ? (
+        <StackedTable className={cn("stack-sm w-full caption-bottom text-sm", className)} {...props} />
+      ) : (
+        <table className={cn("w-full caption-bottom text-sm", className)} {...props} />
+      )}
     </div>
   )
 }
@@ -23,7 +33,13 @@ export function TR({ className, ...props }: React.HTMLAttributes<HTMLTableRowEle
 
 export function TH({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
   return (
-    <th className={cn("h-10 px-3 text-left align-middle text-xs font-semibold uppercase tracking-wide text-navy", className)} {...props} />
+    <th
+      className={cn(
+        "h-10 whitespace-nowrap px-3 text-left align-middle text-xs font-semibold uppercase tracking-wide text-navy",
+        className
+      )}
+      {...props}
+    />
   )
 }
 

@@ -10,6 +10,7 @@ import { UrlSearch, UrlSelect } from "@/components/forms/url-filters"
 import { Card } from "@/components/ui/card"
 import { StatusBadge } from "@/components/ui/badge"
 import { Pager } from "@/components/ui/pager"
+import { ExportLink } from "@/components/forms/export-link"
 import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table"
 
 export const metadata: Metadata = { title: "Invoices" }
@@ -60,7 +61,13 @@ export default async function InvoicesPage({
       <PageHeader
         title="Invoices"
         description="Every student's bill for the term. Open one to record a bank transfer or cash payment."
-        actions={<TermSelect />}
+        actions={
+          <>
+            <TermSelect />
+            <ExportLink href={`/api/export/debtors?term=${term.id}`}>Debtors list</ExportLink>
+            <ExportLink href={`/api/export/invoices?term=${term.id}`}>All invoices</ExportLink>
+          </>
+        }
       />
       <div className="flex flex-wrap gap-2">
         <UrlSearch placeholder="Name or admission no." />

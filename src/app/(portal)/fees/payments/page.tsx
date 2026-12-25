@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { StatusBadge, Badge } from "@/components/ui/badge"
 import { Pager } from "@/components/ui/pager"
+import { ExportLink } from "@/components/forms/export-link"
 import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table"
 
 export const metadata: Metadata = { title: "Payments" }
@@ -70,6 +71,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
       <PageHeader
         title="Payments"
         description="Every payment from every channel. Online payments are confirmed with Paystack before they count."
+        actions={<ExportLink href={`/api/export/payments?from=${params.from ?? ""}&to=${params.to ?? ""}`}>Download (CSV)</ExportLink>}
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Received (filtered)" value={naira(total)} tone="green" />

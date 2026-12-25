@@ -124,6 +124,7 @@ model Student {
   checklistTicks    ChecklistTick[]
   orders            StoreOrder[]
   wallet            Wallet?
+  attendance        Attendance[]
 
   @@index([classArmId])
   @@index([houseId])
@@ -180,6 +181,7 @@ model Term {
   invoices    Invoice[]
   allocations HostelAllocation[]
   ticks       ChecklistTick[]
+  attendances Attendance[]
 
   @@unique([sessionId, name])
 }
@@ -303,6 +305,35 @@ model TermReport {
 
   @@unique([studentId, termId])
   @@index([termId, status])
+}
+
+// ─── Attendance ────────────────────────────────────────────────────────────
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+/// The daily class register, kept by the form teacher. Days present on the
+/// report card are counted from it (PRESENT and LATE).
+model Attendance {
+  id         String           @id @default(cuid())
+  studentId  String
+  student    Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  termId     String
+  term       Term             @relation(fields: [termId], references: [id], onDelete: Cascade)
+  /// The school day, stored as midnight UTC of that Lagos date.
+  date       DateTime         @db.Date
+  status     AttendanceStatus
+  note       String?
+  markedById String?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  @@unique([studentId, date])
+  @@index([termId, date])
 }
 
 // ─── Fees and payments ─────────────────────────────────────────────────────

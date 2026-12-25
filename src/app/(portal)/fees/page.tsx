@@ -54,7 +54,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         <Stat label="Outstanding" value={naira(billed - paid)} tone="maroon" />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Card>
           <CardHeader className="flex-row items-center justify-between gap-3">
             <div>

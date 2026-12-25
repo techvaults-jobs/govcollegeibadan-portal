@@ -7,7 +7,8 @@ export function cn(...inputs: ClassValue[]) {
 
 /** ₦125,000 from 12500000 kobo. Kobo show only when there are any. */
 export function naira(kobo: number | null | undefined) {
-  const value = (kobo ?? 0) / 100
+  // `|| 0` turns -0 (a negated empty total) into 0, so it never prints "-₦0".
+  const value = (kobo ?? 0) / 100 || 0
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
     currency: "NGN",
@@ -56,6 +57,18 @@ export function startOfLagosDay(now = new Date()) {
   const lagos = new Date(now.getTime() + 60 * 60 * 1000)
   lagos.setUTCHours(0, 0, 0, 0)
   return new Date(lagos.getTime() - 60 * 60 * 1000)
+}
+
+/** Today's date in Lagos as YYYY-MM-DD. */
+export function lagosToday(now = new Date()) {
+  return new Date(now.getTime() + 60 * 60 * 1000).toISOString().slice(0, 10)
+}
+
+/** A YYYY-MM-DD school day as the Date stored in @db.Date columns, or null if it is not a real date. */
+export function schoolDay(value: string | undefined | null) {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
+  const date = new Date(`${value}T00:00:00Z`)
+  return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? null : date
 }
 
 export function labelize(value: string) {

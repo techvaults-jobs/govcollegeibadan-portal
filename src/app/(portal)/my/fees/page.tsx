@@ -67,7 +67,7 @@ export default async function MyFeesPage() {
                   </div>
                   <StatusBadge status={invoice.status} />
                 </CardHeader>
-                <CardContent className="grid gap-6 lg:grid-cols-[1fr_320px]">
+                <CardContent className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
                   <div>
                     <Table>
                       <TBody>

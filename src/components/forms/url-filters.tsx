@@ -38,7 +38,11 @@ export function UrlSelect({
       aria-label={placeholder ?? name}
       value={value(name)}
       onChange={(e) => set(name, e.target.value)}
-      className={cn("w-auto min-w-40", pending && "opacity-60", className)}
+      className={cn(
+        "min-w-0 flex-1 basis-[calc(50%-0.25rem)] sm:w-auto sm:min-w-40 sm:flex-none sm:basis-auto",
+        pending && "opacity-60",
+        className
+      )}
     >
       {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
       {options.map((o) => (
@@ -54,7 +58,7 @@ export function UrlSearch({ name = "q", placeholder = "Search…", className }: 
   const { set, pending, value } = useSetParam()
   return (
     <form
-      className={className}
+      className={cn("w-full sm:w-auto", className)}
       onSubmit={(e) => {
         e.preventDefault()
         set(name, String(new FormData(e.currentTarget).get(name) ?? "").trim())
@@ -65,7 +69,7 @@ export function UrlSearch({ name = "q", placeholder = "Search…", className }: 
         type="search"
         defaultValue={value(name)}
         placeholder={placeholder}
-        className={cn("w-64", pending && "opacity-60")}
+        className={cn("w-full sm:w-64", pending && "opacity-60")}
       />
     </form>
   )

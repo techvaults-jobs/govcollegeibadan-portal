@@ -23,7 +23,24 @@ type Props = {
 
 /** A form wired to a server action: shows the answer as a toast and keeps the button busy while it works. */
 export function ActionForm({ action, children, className, resetOnSuccess, onSuccess, confirm, inlineResult }: Props) {
-  const [state, formAction] = useActionState(action, null)
+  // A dropped connection makes the action call itself throw, which would
+  // otherwise replace the whole page with the error screen. Answer it like
+  // any other refusal instead, so the person keeps what they typed.
+  const safeAction = React.useCallback(
+    async (prev: ActionState, form: FormData): Promise<ActionState> => {
+      try {
+        return await action(prev, form)
+      } catch (error) {
+        const offline = typeof navigator !== "undefined" && !navigator.onLine
+        if (offline || (error instanceof TypeError && /fetch|network/i.test(error.message))) {
+          return { ok: false, message: "You appear to be offline. Nothing was saved; check your connection and try again.", at: Date.now() }
+        }
+        throw error
+      }
+    },
+    [action]
+  )
+  const [state, formAction] = useActionState(safeAction, null)
   const formRef = useRef<HTMLFormElement>(null)
   const onSuccessRef = useRef(onSuccess)
   useEffect(() => {

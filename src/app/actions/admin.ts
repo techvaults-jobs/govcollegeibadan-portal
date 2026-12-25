@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import * as bcrypt from "bcryptjs"
-import { randomInt } from "node:crypto"
 import type { ClassLevel, Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { assertCapability, ActionError, getCurrentUser } from "@/lib/session"
@@ -11,29 +10,14 @@ import { can, isStaffRole } from "@/lib/roles"
 import { runAction, ok, fail, text } from "@/lib/actions"
 import type { ActionState } from "@/lib/action-state"
 import { writeAudit } from "@/lib/audit"
+import { hash, nextAdmissionNo, tempPassword } from "@/lib/accounts"
 
-/** A temporary password that is easy to read out over the phone: GCI-7K4M-29QX. */
-function tempPassword() {
-  const alphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
-  const part = () => Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join("")
-  return `GCI-${part()}-${part()}`
-}
-
-const hash = (password: string) => bcrypt.hash(password, 10)
 const email = z
   .string()
   .email("Enter a valid email")
   .transform((s) => s.toLowerCase())
 
 // ─── Students ──────────────────────────────────────────────────────────────
-
-async function nextAdmissionNo() {
-  const year = new Date().getFullYear()
-  const prefix = `GCI/${year}/`
-  const last = await prisma.student.findFirst({ where: { admissionNo: { startsWith: prefix } }, orderBy: { admissionNo: "desc" } })
-  const n = last ? Number(last.admissionNo.slice(prefix.length)) + 1 : 1
-  return `${prefix}${String(n).padStart(4, "0")}`
-}
 
 const studentSchema = z.object({
   firstName: z.string().min(1, "First name is required").max(60),

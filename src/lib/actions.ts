@@ -21,12 +21,25 @@ export async function runAction(work: () => Promise<ActionState>): Promise<Actio
     unstable_rethrow(error)
     if (error instanceof UserError) return fail(error.message)
     if (error instanceof ZodError) return fail(error.issues[0]?.message ?? "Please check the form.")
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      const target = (error.meta?.target as string[] | undefined)?.join(", ") ?? "that value"
-      return fail(`A record with the same ${target} already exists.`)
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === "P2002") {
+        const target = (error.meta?.target as string[] | undefined)?.join(", ") ?? "that value"
+        return fail(`A record with the same ${target} already exists.`)
+      }
+      if (error.code === "P2025") return fail("That record no longer exists. Refresh the page and try again.")
+      if (error.code === "P2003") return fail("This record is still in use elsewhere, so it cannot be changed that way.")
     }
-    console.error("[action] failed", error)
-    return fail("Something went wrong. Please try again.")
+    if (
+      error instanceof Prisma.PrismaClientInitializationError ||
+      (error instanceof Prisma.PrismaClientKnownRequestError && error.code.startsWith("P1"))
+    ) {
+      console.error("[action] database unreachable", error)
+      return fail("The portal cannot reach its database right now. Nothing was saved; please try again in a minute.")
+    }
+    // A reference the person can quote to support, matched to this log line.
+    const ref = Math.random().toString(36).slice(2, 8).toUpperCase()
+    console.error(`[action] failed ref=${ref}`, error)
+    return fail(`Something went wrong and nothing was saved. Please try again. (Ref ${ref})`)
   }
 }
 

@@ -65,7 +65,7 @@ export default async function MyWalletPage() {
           )
         }
         return (
-          <section key={s.id} className="grid gap-6 xl:grid-cols-[380px_1fr]">
+          <section key={s.id} className="grid gap-6 xl:grid-cols-[380px_minmax(0,1fr)]">
             <div className="space-y-4">
               <CardFace cardNumber={w.cardNumber} name={`${s.firstName} ${s.lastName}`} balanceKobo={w.balanceKobo} frozen={w.isFrozen} />
               {online ? (

@@ -73,3 +73,60 @@
     margin: 12mm;
   }
 }
+
+/* Phones: table rows become cards, each value with its column heading. */
+@media (max-width: 639px) {
+  table.stack-sm thead {
+    display: none;
+  }
+  table.stack-sm,
+  table.stack-sm tbody {
+    display: block;
+  }
+  table.stack-sm tr {
+    display: block;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid hsl(var(--border));
+  }
+  table.stack-sm td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.3rem 0;
+    text-align: right;
+    min-height: 1.75rem;
+  }
+  table.stack-sm td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    max-width: 45%;
+    padding-top: 0.1rem;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+  table.stack-sm td[data-label=""]::before,
+  table.stack-sm td:not([data-label])::before {
+    display: none;
+  }
+  table.stack-sm td[data-label=""] {
+    justify-content: flex-end;
+  }
+  table.stack-sm td[colspan] {
+    display: block;
+    text-align: left;
+  }
+  table.stack-sm td > form,
+  table.stack-sm td > div {
+    justify-content: flex-end;
+  }
+}
+
+/* Room for the phone tab bar and the iPhone home indicator. */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}

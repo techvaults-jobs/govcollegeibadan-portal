@@ -29,7 +29,7 @@ export default async function AnnouncementsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Announcements" description="News and notices from the school." />
-      <div className={`grid gap-6 ${manage ? "xl:grid-cols-[1fr_380px]" : ""}`}>
+      <div className={`grid gap-6 ${manage ? "xl:grid-cols-[minmax(0,1fr)_380px]" : ""}`}>
         <div className="space-y-4">
           {items.length === 0 ? <EmptyState title="No announcements yet" /> : null}
           {items.map((a) => (

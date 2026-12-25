@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Plus } from "lucide-react"
+import { Plus, Upload } from "lucide-react"
 import type { Prisma, StudentStatus } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { StatusBadge } from "@/components/ui/badge"
 import { Pager } from "@/components/ui/pager"
+import { ExportLink } from "@/components/forms/export-link"
 import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table"
 
 export const metadata: Metadata = { title: "Students" }
@@ -64,13 +65,23 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
         title="Students"
         description="Every student across JSS I, JSS II and the Senior School."
         actions={
-          can(user.role, "students.manage") ? (
-            <Button asChild>
-              <Link href="/students/new">
-                <Plus /> Admit a student
-              </Link>
-            </Button>
-          ) : null
+          <>
+            <ExportLink href="/api/export/students">Download</ExportLink>
+            {can(user.role, "students.import") ? (
+              <Button asChild variant="outline">
+                <Link href="/students/import">
+                  <Upload /> Import CSV
+                </Link>
+              </Button>
+            ) : null}
+            {can(user.role, "students.manage") ? (
+              <Button asChild>
+                <Link href="/students/new">
+                  <Plus /> Admit a student
+                </Link>
+              </Button>
+            ) : null}
+          </>
         }
       />
       <div className="grid gap-4 sm:grid-cols-3">

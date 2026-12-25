@@ -5,7 +5,8 @@ import { prisma } from "@/lib/prisma"
 import { requireUser, familyStudentIds, type CurrentUser } from "@/lib/session"
 import { getCurrentTerm, TERM_LABELS } from "@/lib/terms"
 import { can } from "@/lib/roles"
-import { formatDateTime, fullName, naira, ordinal, startOfLagosDay } from "@/lib/utils"
+import { formatDateTime, fullName, lagosToday, naira, ordinal, schoolDay, startOfLagosDay } from "@/lib/utils"
+import { SetupChecklist } from "@/components/dashboard/setup-checklist"
 import { PageHeader, Stat, EmptyState } from "@/components/layout/page-header"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { StatusBadge, Badge } from "@/components/ui/badge"
@@ -20,16 +21,23 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const firstName = user.name.replace(/^(Mr|Mrs|Ms|Miss|Dr|Chief|Prof|Engr)\.?\s+/i, "").split(" ")[0]
   return (
     <div className="space-y-6">
-      <PageHeader title={`Welcome, ${firstName}`} description="Here is what needs your attention today." />
+      <PageHeader title={`${greeting()}, ${firstName}`} description="Here is what needs your attention today." />
       {denied ? (
         <p className="flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           <AlertTriangle className="h-4 w-4" /> That page is not part of your role, so you were brought back here.
         </p>
       ) : null}
+      <SetupChecklist role={user.role} />
       <Announcements user={user} />
       {user.role === "PARENT" || user.role === "STUDENT" ? <FamilyDashboard user={user} /> : <StaffDashboard user={user} />}
     </div>
   )
+}
+
+/** Good morning / afternoon / evening, by the clock in Lagos. */
+function greeting() {
+  const hour = (new Date().getUTCHours() + 1) % 24
+  return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"
 }
 
 async function Announcements({ user }: { user: CurrentUser }) {
@@ -101,7 +109,7 @@ async function StaffDashboard({ user }: { user: CurrentUser }) {
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat
           label="Active students"
           value={students.toLocaleString()}
@@ -149,6 +157,8 @@ async function StaffDashboard({ user }: { user: CurrentUser }) {
           <Stat label="Boarders" value={boarders} tone="maroon" icon={<BedDouble className="h-5 w-5" />} />
         ) : null}
       </div>
+
+      <TodaysRegister staffId={user.staffId} />
 
       {myClasses.length > 0 ? (
         <Card>
@@ -211,11 +221,50 @@ async function StaffDashboard({ user }: { user: CurrentUser }) {
   )
 }
 
+/** For a form teacher: has today's register been taken for each of their classes? */
+async function TodaysRegister({ staffId }: { staffId: string | null }) {
+  if (!staffId) return null
+  const arms = await prisma.classArm.findMany({ where: { formTeacherId: staffId }, orderBy: { name: "asc" } })
+  if (arms.length === 0) return null
+  const today = schoolDay(lagosToday())!
+  const marked = await prisma.attendance.groupBy({
+    by: ["studentId"],
+    where: { date: today, student: { classArmId: { in: arms.map((a) => a.id) } } },
+  })
+  const students = await prisma.student.findMany({
+    where: { classArmId: { in: arms.map((a) => a.id) }, status: "ACTIVE" },
+    select: { id: true, classArmId: true },
+  })
+  const markedIds = new Set(marked.map((m) => m.studentId))
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Today&apos;s register</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-wrap gap-2">
+        {arms.map((arm) => {
+          const mine = students.filter((s) => s.classArmId === arm.id)
+          const done = mine.length > 0 && mine.every((s) => markedIds.has(s.id))
+          return (
+            <Button key={arm.id} asChild size="sm" variant={done ? "outline" : "default"}>
+              <Link href={`/attendance?class=${arm.id}`}>
+                {arm.name} · {done ? "taken ✓" : "take register"}
+              </Link>
+            </Button>
+          )
+        })}
+      </CardContent>
+    </Card>
+  )
+}
+
 function QuickLinks({ role }: { role: CurrentUser["role"] }) {
   const links = [
     { href: "/fees/invoices", label: "Record a payment", show: can(role, "payments.record") },
     { href: "/fees", label: "Set term fees", show: can(role, "fees.manage") },
     { href: "/students/new", label: "Add a student", show: can(role, "students.manage") },
+    { href: "/students/import", label: "Import students", show: can(role, "students.import") },
+    { href: "/attendance", label: "Take attendance", show: can(role, "attendance.mark") },
     { href: "/results/scores", label: "Enter scores", show: can(role, "scores.enter") },
     { href: "/results/reports", label: "Compile report cards", show: can(role, "results.compile") },
     { href: "/hostel/clearance", label: "Resumption check", show: can(role, "hostel.manage") },
@@ -264,6 +313,11 @@ async function FamilyDashboard({ user }: { user: CurrentUser }) {
       },
     },
   })
+  const attendance = term
+    ? await prisma.attendance.groupBy({ by: ["studentId", "status"], where: { termId: term.id, studentId: { in: ids } }, _count: true })
+    : []
+  const daysIn = (id: string, statuses: string[]) =>
+    attendance.filter((a) => a.studentId === id && statuses.includes(a.status)).reduce((n, a) => n + a._count, 0)
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       {children.map((child) => {
@@ -272,7 +326,7 @@ async function FamilyDashboard({ user }: { user: CurrentUser }) {
         const owed = invoice ? invoice.totalKobo - invoice.paidKobo : 0
         return (
           <Card key={child.id} className="overflow-hidden">
-            <div className="flex items-center gap-4 border-b bg-navy px-5 py-4 text-white">
+            <div className="flex items-center gap-3 border-b bg-navy px-4 py-4 text-white sm:gap-4 sm:px-5">
               <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15 font-heading text-lg font-bold">
                 {child.firstName[0]}
                 {child.lastName[0]}
@@ -292,7 +346,7 @@ async function FamilyDashboard({ user }: { user: CurrentUser }) {
                 </span>
               ) : null}
             </div>
-            <CardContent className="grid gap-4 pt-5 sm:grid-cols-3">
+            <CardContent className="grid grid-cols-2 gap-4 pt-5 lg:grid-cols-4">
               <div>
                 <p className="text-xs font-semibold uppercase text-muted-foreground">This term&apos;s fees</p>
                 {invoice ? (
@@ -318,6 +372,23 @@ async function FamilyDashboard({ user }: { user: CurrentUser }) {
                 )}
               </div>
               <div>
+                <p className="text-xs font-semibold uppercase text-muted-foreground">Attendance</p>
+                {daysIn(child.id, ["PRESENT", "LATE", "ABSENT", "EXCUSED"]) ? (
+                  <>
+                    <p className="mt-1 font-heading text-xl font-bold text-navy">
+                      {daysIn(child.id, ["PRESENT", "LATE"])}
+                      <span className="text-sm font-normal text-muted-foreground">
+                        {" "}
+                        / {daysIn(child.id, ["PRESENT", "LATE", "ABSENT", "EXCUSED"])} days
+                      </span>
+                    </p>
+                    <p className="text-xs text-muted-foreground">{daysIn(child.id, ["ABSENT"])} absent this term</p>
+                  </>
+                ) : (
+                  <p className="mt-1 text-sm text-muted-foreground">Not recorded yet</p>
+                )}
+              </div>
+              <div>
                 <p className="text-xs font-semibold uppercase text-muted-foreground">Buttery card</p>
                 {child.wallet ? (
                   <>
@@ -329,7 +400,7 @@ async function FamilyDashboard({ user }: { user: CurrentUser }) {
                 )}
               </div>
             </CardContent>
-            <div className="flex flex-wrap gap-2 border-t px-5 py-3">
+            <div className="flex flex-wrap gap-2 border-t px-4 py-3 sm:px-5 [&>*]:max-sm:flex-1">
               {owed > 0 ? (
                 <Button asChild size="sm">
                   <Link href="/my/fees">Pay {naira(owed)}</Link>

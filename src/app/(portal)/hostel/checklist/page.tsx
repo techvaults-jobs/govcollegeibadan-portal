@@ -21,7 +21,7 @@ export default async function ChecklistItemsPage() {
         title="Boarder's List"
         description="What every boarder must bring at resumption. Parents see this list once the hostel fee is paid."
       />
-      <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card>
           <Table>
             <THead>

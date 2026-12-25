@@ -5,6 +5,7 @@ import {
   BookOpen,
   ClipboardCheck,
   ClipboardList,
+  CalendarCheck,
   CreditCard,
   FileSpreadsheet,
   GraduationCap,
@@ -76,6 +77,7 @@ export const NAV: NavSection[] = [
       },
       { href: "/classes", label: "Classes", icon: School, roles: ADMIN },
       { href: "/subjects", label: "Subjects", icon: BookOpen, roles: ADMIN },
+      { href: "/attendance", label: "Attendance", icon: CalendarCheck, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"] },
       { href: "/results/scores", label: "Score Entry", icon: ClipboardList, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"] },
       { href: "/results/reports", label: "Report Cards", icon: BadgeCheck, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"] },
     ],
@@ -92,8 +94,13 @@ export const NAV: NavSection[] = [
     title: "Boarding",
     items: [
       { href: "/hostel", label: "Houses & Beds", icon: BedDouble, roles: ["SUPER_ADMIN", "PRINCIPAL", "HOUSE_MASTER", "BURSAR"] },
-      { href: "/hostel/clearance", label: "Resumption Check", icon: ClipboardCheck, roles: ["SUPER_ADMIN", "PRINCIPAL", "HOUSE_MASTER"] },
-      { href: "/hostel/checklist", label: "Boarder's List", icon: ClipboardList, roles: ["SUPER_ADMIN", "PRINCIPAL", "HOUSE_MASTER"] },
+      {
+        href: "/hostel/clearance",
+        label: "Resumption Check",
+        icon: ClipboardCheck,
+        roles: ["SUPER_ADMIN", "PRINCIPAL", "HOUSE_MASTER", "BURSAR"],
+      },
+      { href: "/hostel/checklist", label: "Boarder's List", icon: ClipboardList, roles: ["SUPER_ADMIN", "HOUSE_MASTER"] },
     ],
   },
   {
@@ -117,6 +124,47 @@ export const NAV: NavSection[] = [
     ],
   },
 ]
+
+/** The four tabs at the bottom of a phone screen, by role. Everything else is under Menu. */
+const MOBILE_TABS: Record<UserRole, string[]> = {
+  SUPER_ADMIN: ["/dashboard", "/students", "/fees/payments", "/settings"],
+  PRINCIPAL: ["/dashboard", "/students", "/results/reports", "/fees/invoices"],
+  BURSAR: ["/dashboard", "/fees/invoices", "/fees/payments", "/fees"],
+  TEACHER: ["/dashboard", "/attendance", "/results/scores", "/results/reports"],
+  HOUSE_MASTER: ["/dashboard", "/hostel/clearance", "/hostel", "/students"],
+  STORE_KEEPER: ["/dashboard", "/store/orders", "/store/products", "/announcements"],
+  BUTTERY_OPERATOR: ["/dashboard", "/buttery", "/buttery/cards", "/announcements"],
+  PARENT: ["/dashboard", "/my/fees", "/my/results", "/my/wallet"],
+  STUDENT: ["/dashboard", "/my/results", "/my/wallet", "/my/hostel"],
+}
+
+const SHORT_LABELS: Record<string, string> = {
+  "/dashboard": "Home",
+  "/fees/payments": "Payments",
+  "/fees/invoices": "Invoices",
+  "/fees": "Fees",
+  "/results/reports": "Reports",
+  "/results/scores": "Scores",
+  "/hostel/clearance": "Check-in",
+  "/hostel": "Houses",
+  "/store/orders": "Orders",
+  "/store/products": "Products",
+  "/buttery": "Till",
+  "/buttery/cards": "Cards",
+  "/my/fees": "Fees",
+  "/my/results": "Results",
+  "/my/wallet": "Card",
+  "/my/hostel": "Hostel",
+  "/announcements": "News",
+}
+
+export function mobileTabsFor(role: UserRole): NavItem[] {
+  const all = NAV.flatMap((s) => s.items)
+  return MOBILE_TABS[role]
+    .map((href) => all.find((item) => item.href === href && item.roles.includes(role)))
+    .filter((item): item is NavItem => !!item)
+    .map((item) => ({ ...item, label: SHORT_LABELS[item.href] ?? item.label }))
+}
 
 export function navFor(role: UserRole): NavSection[] {
   return NAV.map((section) => ({ ...section, items: section.items.filter((item) => item.roles.includes(role)) })).filter(

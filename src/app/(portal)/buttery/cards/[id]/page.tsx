@@ -25,7 +25,7 @@ export default async function CardDetailPage({ params }: { params: Promise<{ id:
   return (
     <div className="space-y-6">
       <PageHeader title={fullName(wallet.student)} description={`${wallet.student.admissionNo} · ${wallet.student.classArm?.name ?? ""}`} />
-      <div className="grid gap-6 xl:grid-cols-[380px_1fr]">
+      <div className="grid gap-6 xl:grid-cols-[380px_minmax(0,1fr)]">
         <div className="space-y-4">
           <CardFace
             cardNumber={wallet.cardNumber}

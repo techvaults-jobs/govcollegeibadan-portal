@@ -50,7 +50,7 @@ export function Shop({ products, students, online }: { products: Product[]; stud
   const bump = (i: number, d: number) => setCart((c) => c.map((l, j) => (j === i ? { ...l, qty: l.qty + d } : l)).filter((l) => l.qty > 0))
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
       <div className="space-y-4">
         <div className="flex flex-wrap gap-2">
           {students.length > 1 ? (

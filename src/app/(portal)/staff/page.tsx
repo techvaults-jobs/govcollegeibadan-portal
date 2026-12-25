@@ -26,7 +26,7 @@ export default async function StaffPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Staff & Logins" description="Everyone who works in the portal and what their role lets them do." />
-      <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card>
           <Table>
             <THead>

@@ -13,7 +13,12 @@ Styled after the school's own website: maroon `#680009`, navy `#002F67` and gold
 | **Hostel** | The boarder's resumption list opens once the hostel fee is paid; see which items were checked in | House masters allocate rooms and beds and tick items at resumption; boarders with unpaid hostel fees are sent to the bursary first |
 | **School store** | Order uniforms, sportswear, books and stationery (filtered by class), pay online, track to collection | Manage products, prices and stock; pack orders, mark them ready and handed over; take cash or POS payments |
 | **Buttery card** | Request a card, top up online, set a daily limit, freeze a lost card, change the PIN, see every purchase | Till for the buttery (card number + student PIN), cards with balances, cash top-ups, corrections, buttery stock |
-| **Administration** | Announcements | Students, parents, staff logins and roles, classes and subject teachers, promotion and graduation, sessions and terms, audit trail, settings |
+| **Attendance** | Days present and absent this term on the dashboard | Form teachers take the daily register on their phone; report cards count days present from it |
+| **Administration** | Announcements | Students (one by one or bulk CSV import with login sheet), parents, staff logins and roles, classes and subject teachers, promotion and graduation, sessions and terms, CSV exports (payments, invoices, debtors, students), audit trail, settings, first-run setup checklist |
+
+### Works on any device
+
+Mobile-first: on phones, every list becomes stacked cards, a bottom tab bar holds each role's four main screens, and the full menu slides in. It installs as an app (PWA) on Android and iPhone, opens from the home screen, and shows an offline page or the last-viewed page when the connection drops. Pages are never cached for anyone else, and the offline copies are cleared at sign-out.
 
 ### Roles
 

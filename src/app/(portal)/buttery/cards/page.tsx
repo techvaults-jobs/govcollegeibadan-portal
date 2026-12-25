@@ -61,7 +61,7 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
         {manage ? <Stat label="Held on cards" value={naira(totals._sum.balanceKobo ?? 0)} tone="gold" /> : null}
         <Stat label="Frozen" value={frozen} tone="maroon" />
       </div>
-      <div className="grid gap-6 2xl:grid-cols-[1fr_340px]">
+      <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-3">
           <UrlSearch placeholder="Card no., surname, admission no." />
           <Card>

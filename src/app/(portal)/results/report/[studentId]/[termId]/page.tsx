@@ -42,8 +42,10 @@ export default async function ReportCardPage({ params }: { params: Promise<{ stu
           <Printer /> Print report card
         </PrintButton>
       </div>
-      <div className="grid gap-6 2xl:grid-cols-[1fr_380px]">
-        <ReportCard data={data} />
+      <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0">
+          <ReportCard data={data} />
+        </div>
         {canEdit ? (
           <Card className="no-print h-fit">
             <CardHeader>

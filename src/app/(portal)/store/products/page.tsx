@@ -23,7 +23,7 @@ export default async function ProductsPage() {
         title="Store Products"
         description="What parents can order. Change a price, add stock received, or take an item off sale."
       />
-      <div className="grid gap-6 2xl:grid-cols-[1fr_360px]">
+      <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card>
           <Table>
             <THead>

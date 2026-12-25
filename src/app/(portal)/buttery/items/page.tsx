@@ -17,7 +17,7 @@ export default async function ButteryItemsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Buttery Items" description="What the buttery sells, at what price, and how many are on the shelf." />
-      <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card>
           <Table>
             <THead>

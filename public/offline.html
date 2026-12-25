@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en-NG">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#002F67" />
+    <title>Offline · GCI Portal</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #f7f7f7; color: #001938; font-family: Roboto, system-ui, sans-serif; padding: 24px; box-sizing: border-box; }
+      .card { max-width: 380px; text-align: center; background: #fff; border: 1px solid #dbe1ea; border-radius: 12px; padding: 32px 24px; box-shadow: 0 1px 2px rgba(0,25,56,.06); }
+      .bar { height: 5px; background: linear-gradient(90deg, #680009, #002F67); border-radius: 3px; margin: -32px -24px 24px; border-radius: 12px 12px 0 0; }
+      h1 { font-size: 22px; margin: 16px 0 8px; color: #002F67; }
+      p { color: #5b6473; font-size: 14px; line-height: 1.5; }
+      button { margin-top: 12px; padding: 12px 22px; background: #680009; color: #fff; border: 0; border-radius: 8px; font-weight: 600; font-size: 15px; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="bar"></div>
+      <img src="/brand/shield.png" alt="" width="56" height="65" />
+      <h1>You are offline</h1>
+      <p>The GCI Portal needs an internet connection for this page. Connect to Wi-Fi or mobile data and try again.</p>
+      <button onclick="location.reload()">Try again</button>
+    </div>
+  </body>
+</html>

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next"
 import { Montserrat, Roboto, Roboto_Condensed } from "next/font/google"
 import { Providers } from "@/components/layout/providers"
+import { NetworkBanner } from "@/components/layout/network-banner"
+import { ServiceWorker } from "@/components/layout/pwa"
 import "./globals.css"
 
 // The three families governmentcollegeibadan.com uses, self-hosted by Next.
@@ -16,16 +18,32 @@ const montserrat = Montserrat({ subsets: ["latin"], weight: ["500", "700"], vari
 export const metadata: Metadata = {
   title: { default: "GCI Portal · Government College Ibadan", template: "%s · GCI Portal" },
   description: "The Government College Ibadan school portal: fees, results, hostel, school store and buttery cards.",
-  icons: { icon: "/brand/favicon-32.png", apple: "/brand/apple-touch-icon.png" },
+  applicationName: "GCI Portal",
+  icons: {
+    icon: [
+      { url: "/icons/favicon-48.png", sizes: "48x48" },
+      { url: "/icons/icon-192.png", sizes: "192x192" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
+  },
+  appleWebApp: { capable: true, title: "GCI Portal", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
   robots: { index: false, follow: false },
 }
 
-export const viewport: Viewport = { themeColor: "#002F67" }
+export const viewport: Viewport = {
+  themeColor: "#002F67",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+}
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-NG" className={`${roboto.variable} ${condensed.variable} ${montserrat.variable}`}>
       <body>
+        <NetworkBanner />
+        <ServiceWorker />
         <Providers>{children}</Providers>
       </body>
     </html>
