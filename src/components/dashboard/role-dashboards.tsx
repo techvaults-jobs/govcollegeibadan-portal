@@ -1,8 +1,9 @@
 import Link from "next/link"
-import { AlertTriangle, BedDouble, PackageCheck, ShoppingCart, Snowflake, TrendingUp, Wallet } from "lucide-react"
+import { AlertTriangle, BedDouble, HeartPulse, PackageCheck, ShoppingCart, Snowflake, TrendingUp, Wallet } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { getCurrentTerm } from "@/lib/terms"
-import { fullName, naira, startOfLagosDay } from "@/lib/utils"
+import { formatDateTime, fullName, naira, startOfLagosDay } from "@/lib/utils"
+import { OUTCOME_LABELS } from "@/lib/options"
 import { Stat } from "@/components/layout/page-header"
 import { Card, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -217,31 +218,34 @@ export async function BoardingDashboard({ aside, staffId }: { aside: React.React
         </>
       }
       main={
-        <Card>
-          <CardHeader className="flex-row items-center justify-between">
-            <CardTitle>Boarders without a bed this term</CardTitle>
-            <CardLink href="/hostel">Houses &amp; beds</CardLink>
-          </CardHeader>
-          <Table>
-            <THead>
-              <TR>
-                <TH>Student</TH>
-                <TH>Class</TH>
-                <TH>House</TH>
-              </TR>
-            </THead>
-            <TBody>
-              {unallocated.length === 0 ? <EmptyRow colSpan={3}>Every boarder has a bed this term.</EmptyRow> : null}
-              {unallocated.map((s) => (
-                <TR key={s.id}>
-                  <TD className="font-medium">{fullName(s)}</TD>
-                  <TD>{s.classArm?.name ?? "—"}</TD>
-                  <TD>{s.house?.name ?? "—"}</TD>
+        <>
+          <InSickBay houseIds={houses.map((h) => h.id)} />
+          <Card>
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle>Boarders without a bed this term</CardTitle>
+              <CardLink href="/hostel">Houses &amp; beds</CardLink>
+            </CardHeader>
+            <Table>
+              <THead>
+                <TR>
+                  <TH>Student</TH>
+                  <TH>Class</TH>
+                  <TH>House</TH>
                 </TR>
-              ))}
-            </TBody>
-          </Table>
-        </Card>
+              </THead>
+              <TBody>
+                {unallocated.length === 0 ? <EmptyRow colSpan={3}>Every boarder has a bed this term.</EmptyRow> : null}
+                {unallocated.map((s) => (
+                  <TR key={s.id}>
+                    <TD className="font-medium">{fullName(s)}</TD>
+                    <TD>{s.classArm?.name ?? "—"}</TD>
+                    <TD>{s.house?.name ?? "—"}</TD>
+                  </TR>
+                ))}
+              </TBody>
+            </Table>
+          </Card>
+        </>
       }
       aside={aside}
     />
@@ -265,5 +269,81 @@ function LowStock({ title, href, items }: { title: string; href: string; items: 
         ))}
       </ul>
     </Card>
+  )
+}
+
+/** Students in the sick bay or at hospital right now, optionally only some houses. */
+async function InSickBay({ houseIds }: { houseIds?: string[] }) {
+  const open = await prisma.sickBayVisit.findMany({
+    where: { dischargedAt: null, ...(houseIds?.length ? { student: { houseId: { in: houseIds } } } : {}) },
+    include: { student: { include: { classArm: true } } },
+    orderBy: { seenAt: "asc" },
+  })
+  return (
+    <Card>
+      <CardHeader className="flex-row items-center justify-between">
+        <CardTitle>In the sick bay now</CardTitle>
+        <CardLink href="/sick-bay">Sick bay</CardLink>
+      </CardHeader>
+      <ul className="divide-y border-t">
+        {open.length === 0 ? <li className="px-5 py-6 text-center text-sm text-muted-foreground">No one is in the sick bay.</li> : null}
+        {open.map((v) => (
+          <li key={v.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm sm:px-5">
+            <span className="min-w-0">
+              <span className="block truncate font-medium">{fullName(v.student)}</span>
+              <span className="block truncate text-xs text-muted-foreground">
+                {v.student.classArm?.name} · {v.complaint}
+              </span>
+            </span>
+            <Badge variant={v.outcome === "REFERRED_TO_HOSPITAL" ? "danger" : "warning"}>{OUTCOME_LABELS[v.outcome]}</Badge>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
+export async function NurseDashboard({ aside }: { aside: React.ReactNode }) {
+  const today = startOfLagosDay()
+  const [todayVisits, resting, hospital, recent] = await Promise.all([
+    prisma.sickBayVisit.count({ where: { seenAt: { gte: today } } }),
+    prisma.sickBayVisit.count({ where: { dischargedAt: null, outcome: "RESTING_IN_SICK_BAY" } }),
+    prisma.sickBayVisit.count({ where: { dischargedAt: null, outcome: "REFERRED_TO_HOSPITAL" } }),
+    prisma.sickBayVisit.findMany({ where: { seenAt: { gte: today } }, include: { student: true }, orderBy: { seenAt: "desc" }, take: 10 }),
+  ])
+  return (
+    <Layout
+      stats={
+        <>
+          <Stat label="Visits today" value={todayVisits} icon={<HeartPulse className="h-5 w-5" />} />
+          <Stat label="Resting in the sick bay" value={resting} tone="gold" />
+          <Stat label="At hospital" value={hospital} tone="maroon" />
+        </>
+      }
+      main={
+        <>
+          <InSickBay />
+          <Card>
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle>Seen today</CardTitle>
+              <CardLink href="/sick-bay">Record a visit</CardLink>
+            </CardHeader>
+            <ul className="divide-y border-t">
+              {recent.length === 0 ? <li className="px-5 py-6 text-center text-sm text-muted-foreground">No visits yet today.</li> : null}
+              {recent.map((v) => (
+                <li key={v.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm sm:px-5">
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{fullName(v.student)}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{v.complaint}</span>
+                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{formatDateTime(v.seenAt).split(", ").pop()}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </>
+      }
+      aside={aside}
+    />
   )
 }

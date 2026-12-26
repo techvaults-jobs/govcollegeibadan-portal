@@ -206,7 +206,7 @@ export async function createParent(_: ActionState, form: FormData): Promise<Acti
   })
 }
 
-const STAFF_ROLES = ["PRINCIPAL", "BURSAR", "TEACHER", "HOUSE_MASTER", "STORE_KEEPER", "BUTTERY_OPERATOR", "SUPER_ADMIN"] as const
+const STAFF_ROLES = ["PRINCIPAL", "BURSAR", "TEACHER", "HOUSE_MASTER", "NURSE", "STORE_KEEPER", "BUTTERY_OPERATOR", "SUPER_ADMIN"] as const
 
 export async function createStaff(_: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {

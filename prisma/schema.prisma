@@ -24,6 +24,7 @@ enum UserRole {
   HOUSE_MASTER // hostel allocation and resumption checklist
   STORE_KEEPER // uniforms, books and store orders
   BUTTERY_OPERATOR // charges student cards at the buttery till
+  NURSE // sick bay: records visits and treatment
   PARENT
   STUDENT
 }
@@ -123,6 +124,7 @@ model Student {
   hostelAllocations HostelAllocation[]
   checklistTicks    ChecklistTick[]
   orders            StoreOrder[]
+  sickBayVisits     SickBayVisit[]
   wallet            Wallet?
   attendance        Attendance[]
 
@@ -861,4 +863,32 @@ model SchoolEvent {
   createdAt   DateTime             @default(now())
 
   @@index([startsOn])
+}
+
+enum SickBayOutcome {
+  RETURNED_TO_CLASS
+  RESTING_IN_SICK_BAY
+  REFERRED_TO_HOSPITAL
+  SENT_HOME
+}
+
+/// A visit to the sick bay. Parents are told when it is recorded and when it closes.
+model SickBayVisit {
+  id           String         @id @default(cuid())
+  studentId    String
+  student      Student        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  complaint    String
+  temperature  Float?
+  treatment    String?
+  outcome      SickBayOutcome @default(RETURNED_TO_CLASS)
+  notes        String?
+  seenAt       DateTime       @default(now())
+  /// Set when a student resting in the sick bay (or away at hospital) is discharged.
+  dischargedAt DateTime?
+  recordedById String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([studentId, seenAt])
+  @@index([outcome, dischargedAt])
 }

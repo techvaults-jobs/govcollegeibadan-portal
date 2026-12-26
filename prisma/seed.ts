@@ -873,6 +873,48 @@ async function seedDemoExtras() {
     console.log("✔ Demo calendar events for second term")
   }
 
+  if (!(await prisma.user.findUnique({ where: { email: "nurse@gci.demo" } }))) {
+    const nurse = await makeUser(
+      { email: "nurse@gci.demo", name: "Grace Olatunji", role: "NURSE" },
+      await bcrypt.hash(chosen || "Demo-GCI-2026", 10)
+    )
+    await prisma.staff.upsert({
+      where: { userId: nurse.id },
+      create: { userId: nurse.id, staffNo: "GCI/STF/090", title: "Mrs", designation: "School Nurse" },
+      update: {},
+    })
+    const boarders = await prisma.student.findMany({
+      where: { isBoarder: true, status: "ACTIVE" },
+      take: 6,
+      orderBy: { admissionNo: "desc" },
+    })
+    const visits: [string, string, "RETURNED_TO_CLASS" | "RESTING_IN_SICK_BAY" | "REFERRED_TO_HOSPITAL", number, number | null][] = [
+      ["Headache", "Paracetamol 500mg, water, 30 minutes' rest", "RETURNED_TO_CLASS", 1, 36.9],
+      ["Fever and body pains", "Malaria test positive; antimalarial started", "RESTING_IN_SICK_BAY", 0, 38.6],
+      ["Sprained ankle at football", "Ice pack, bandage", "RETURNED_TO_CLASS", 3, null],
+      ["Stomach ache", "Antacid, light diet", "RETURNED_TO_CLASS", 5, 37.1],
+      ["Asthma attack", "Inhaler; referred for review", "REFERRED_TO_HOSPITAL", 0, 37.4],
+      ["Cough and catarrh", "Cough syrup, steam inhalation", "RESTING_IN_SICK_BAY", 0, 37.8],
+    ]
+    await prisma.sickBayVisit.createMany({
+      data: boarders.map((b, i) => {
+        const [complaint, treatment, outcome, daysAgo, temperature] = visits[i % visits.length]
+        const seenAt = new Date(Date.now() - daysAgo * 86_400_000 - (i + 1) * 3_600_000)
+        return {
+          studentId: b.id,
+          complaint,
+          treatment,
+          outcome,
+          temperature,
+          seenAt,
+          dischargedAt: outcome === "RETURNED_TO_CLASS" ? seenAt : null,
+          recordedById: nurse.id,
+        }
+      }),
+    })
+    console.log("✔ Demo nurse (nurse@gci.demo) and sick bay visits")
+  }
+
   if ((await prisma.attendance.count()) === 0) {
     const first = await prisma.term.findFirst({ where: { name: "FIRST", session: { isCurrent: true } } })
     const marker = await prisma.user.findUnique({ where: { email: "teacher@gci.demo" } })

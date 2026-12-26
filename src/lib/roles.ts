@@ -8,6 +8,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   HOUSE_MASTER: "House Master",
   STORE_KEEPER: "Store Keeper",
   BUTTERY_OPERATOR: "Buttery Operator",
+  NURSE: "School Nurse",
   PARENT: "Parent / Guardian",
   STUDENT: "Student",
 }
@@ -17,7 +18,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
  * actions both check these, so hiding a menu item is never the only lock.
  */
 const CAPABILITIES = {
-  "students.view": ["SUPER_ADMIN", "PRINCIPAL", "BURSAR", "TEACHER", "HOUSE_MASTER"],
+  "students.view": ["SUPER_ADMIN", "PRINCIPAL", "BURSAR", "TEACHER", "HOUSE_MASTER", "NURSE"],
   "students.manage": ["SUPER_ADMIN", "PRINCIPAL"],
   "staff.manage": ["SUPER_ADMIN", "PRINCIPAL"],
   "parents.manage": ["SUPER_ADMIN", "PRINCIPAL", "BURSAR"],
@@ -49,6 +50,10 @@ const CAPABILITIES = {
   "audit.view": ["SUPER_ADMIN", "PRINCIPAL"],
   "settings.manage": ["SUPER_ADMIN", "PRINCIPAL", "BURSAR"],
   "family.view": ["PARENT", "STUDENT"],
+  /** Record sick bay visits. House masters may record at night when the nurse is off duty. */
+  "health.record": ["SUPER_ADMIN", "NURSE", "HOUSE_MASTER"],
+  /** See health records: allergies, conditions and sick bay visits. */
+  "health.view": ["SUPER_ADMIN", "PRINCIPAL", "NURSE", "HOUSE_MASTER"],
 } as const satisfies Record<string, readonly UserRole[]>
 
 export type Capability = keyof typeof CAPABILITIES

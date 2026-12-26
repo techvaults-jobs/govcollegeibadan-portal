@@ -1,6 +1,8 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { photoUrl, photoVersions } from "@/lib/photos"
+import { OUTCOME_LABELS } from "@/lib/options"
+import { saveHealthDetails } from "@/app/actions/sick-bay"
 import { PhotoUpload } from "@/components/forms/photo-upload"
 import { Avatar } from "@/components/ui/avatar"
 import { notFound } from "next/navigation"
@@ -14,7 +16,8 @@ import { PageHeader } from "@/components/layout/page-header"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { StudentFields } from "@/components/students/student-fields"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
+import { Input, Textarea } from "@/components/ui/input"
+import { Field } from "@/components/ui/label"
 import { StatusBadge, Badge } from "@/components/ui/badge"
 import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table"
 
@@ -48,6 +51,10 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         }),
       ])
     : [[], []]
+  const health = can(user.role, "health.view")
+  const visits = health
+    ? await prisma.sickBayVisit.findMany({ where: { studentId: student.id }, orderBy: { seenAt: "desc" }, take: 5 })
+    : []
   const photos = await photoVersions("STUDENT", [student.id])
   const photo = photos.has(student.id) ? photoUrl("STUDENT", student.id, photos.get(student.id)!) : null
   const marked = (status: string) => attendance.find((a) => a.status === status)?._count ?? 0
@@ -182,6 +189,61 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
               )}
             </CardContent>
           </Card>
+          {health ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Health</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                {can(user.role, "health.record") ? (
+                  <ActionForm action={saveHealthDetails} className="space-y-3">
+                    <input type="hidden" name="studentId" value={student.id} />
+                    <Field label="Blood group" htmlFor="bloodGroup">
+                      <Input id="bloodGroup" name="bloodGroup" defaultValue={student.bloodGroup ?? ""} placeholder="O+" maxLength={3} />
+                    </Field>
+                    <Field label="Allergies and conditions" htmlFor="medicalNotes">
+                      <Textarea
+                        id="medicalNotes"
+                        name="medicalNotes"
+                        rows={3}
+                        defaultValue={student.medicalNotes ?? ""}
+                        placeholder="Asthma (inhaler in bag); allergic to penicillin"
+                      />
+                    </Field>
+                    <SubmitButton size="sm" variant="outline">
+                      Save health details
+                    </SubmitButton>
+                  </ActionForm>
+                ) : (
+                  <dl className="space-y-1">
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-muted-foreground">Blood group</dt>
+                      <dd className="font-semibold">{student.bloodGroup ?? "—"}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">Allergies and conditions</dt>
+                      <dd className="whitespace-pre-line font-medium">{student.medicalNotes ?? "None recorded"}</dd>
+                    </div>
+                  </dl>
+                )}
+                <div>
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Sick bay visits</p>
+                  {visits.length === 0 ? <p className="text-muted-foreground">None.</p> : null}
+                  <ul className="divide-y rounded-md border">
+                    {visits.map((v) => (
+                      <li key={v.id} className="px-3 py-1.5">
+                        <span className="flex justify-between gap-2">
+                          <span className="font-medium">{v.complaint}</span>
+                          <span className="shrink-0 text-xs text-muted-foreground">{formatDate(v.seenAt)}</span>
+                        </span>
+                        <span className="text-xs text-muted-foreground">{OUTCOME_LABELS[v.outcome]}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </CardContent>
+            </Card>
+          ) : null}
           {term ? (
             <Card>
               <CardHeader>

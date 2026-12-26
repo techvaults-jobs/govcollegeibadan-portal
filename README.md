@@ -11,6 +11,7 @@ Styled after the school's own website: maroon `#680009`, navy `#002F67` and gold
 | **Fees & levies** | See each term's bill, pay all or part online (card, transfer, USSD through Paystack), print receipts | Set fees per term (all students, boarders only, day only, by class), bill the whole school in one click, record bank transfers, cash and POS, discounts, scholarships, waivers and extra charges per invoice, reverse a payment keyed by mistake (kept on record, marked reversed), follow up balances, collections report (by day, channel, purpose and class) |
 | **Messages** | Notices from the school, class teacher or bursary arrive under the bell | Send to all families, boarders, day students, a year group, a house, a class, families owing or past the due date, or all staff; `{child}`, `{balance}` and `{due}` fill in per child; ready-made fee reminders; form teachers message only their own classes |
 | **Due dates & payment plans** | "Due by" and "Overdue" on every bill | A fees due date per term; the bursar can give one family its own date (a payment plan, kept with a note); overdue filter on invoices, overdue total on the collections report, due date in the debtors spreadsheet |
+| **Sick bay** | A notice when a child visits the sick bay (marked urgent for hospital or sent home) and when they are discharged | The nurse (or house master at night) records each visit: complaint, temperature, treatment, outcome; who is resting or at hospital now; discharge; common complaints over 14 days; blood group, allergies and conditions on every student's health card |
 | **Calendar** | Term dates, exams, holidays, meetings and sports; "Coming up" on the dashboard; one tap adds every date to a phone calendar (.ics) | The principal adds events for everyone, parents, students or staff only; term and fee dates appear automatically |
 | **Photos** | Each child's photo on the dashboard | Passport photos for students and staff, taken with the phone camera or chosen from the gallery, cropped and shrunk on the device and kept in the database (no file storage needed); shown on profiles and ID cards; only the family and staff can see a student's photo |
 | **Notifications** | The bell tells families about new bills, payments, discounts, reversals, published report cards, store orders ready, and a frozen buttery card | |
@@ -28,7 +29,7 @@ Mobile-first: on phones, every list becomes stacked cards, a bottom tab bar hold
 
 ### Roles
 
-`SUPER_ADMIN`, `PRINCIPAL`, `BURSAR`, `TEACHER`, `HOUSE_MASTER`, `STORE_KEEPER`, `BUTTERY_OPERATOR`, `PARENT`, `STUDENT`. What each role may do is defined once in `src/lib/roles.ts` and checked on every page and every server action, not just in the menu.
+`SUPER_ADMIN`, `PRINCIPAL`, `BURSAR`, `TEACHER`, `HOUSE_MASTER`, `NURSE`, `STORE_KEEPER`, `BUTTERY_OPERATOR`, `PARENT`, `STUDENT`. What each role may do is defined once in `src/lib/roles.ts` and checked on every page and every server action, not just in the menu.
 
 ## Stack
 
@@ -55,6 +56,7 @@ Demo logins (password `Demo-GCI-2026` locally; in production the demo loads only
 | House master | `housemaster@gci.demo` |
 | Store keeper | `store@gci.demo` |
 | Buttery operator | `buttery@gci.demo` (card `6201 0000 0001`, PIN `2580`) |
+| School nurse | `nurse@gci.demo` |
 | Parent | `parent@gci.demo` |
 | Student | `gci/2026/0001` |
 | Super admin | `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` from `.env` (must change password at first sign-in) |

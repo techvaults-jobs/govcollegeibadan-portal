@@ -34,3 +34,10 @@ export const WEEKDAY_LABELS: Record<(typeof WEEKDAYS)[number], string> = {
   THU: "Thursday",
   FRI: "Friday",
 }
+
+export const OUTCOME_LABELS = {
+  RETURNED_TO_CLASS: "Back to class",
+  RESTING_IN_SICK_BAY: "Resting in sick bay",
+  REFERRED_TO_HOSPITAL: "Referred to hospital",
+  SENT_HOME: "Sent home",
+} as const
