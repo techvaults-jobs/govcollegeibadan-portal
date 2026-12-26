@@ -265,8 +265,8 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
             <CardContent className="space-y-2 text-sm">
               <p className="text-muted-foreground">
                 This term: {plural(conductTerm.filter((r) => r.kind === "MERIT").length, "merit")},{" "}
-                {plural(conductTerm.filter((r) => r.kind === "INCIDENT").length, "incident")} · {conductTerm.reduce((n, r) => n + r.points, 0)} house
-                points
+                {plural(conductTerm.filter((r) => r.kind === "INCIDENT").length, "incident")} ·{" "}
+                {conductTerm.reduce((n, r) => n + r.points, 0)} house points
               </p>
               {conduct.length === 0 ? <p className="text-muted-foreground">Nothing recorded.</p> : null}
               <ul className="divide-y rounded-md border">
