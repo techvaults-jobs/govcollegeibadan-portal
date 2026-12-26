@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
 import { formatDateTime } from "@/lib/utils"
 import { createParent, resetLogin } from "@/app/actions/admin"
+import { Plus } from "lucide-react"
+import { JumpButton } from "@/components/layout/jump-button"
 import { PageHeader } from "@/components/layout/page-header"
 import { UrlSearch } from "@/components/forms/url-filters"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
@@ -38,6 +40,11 @@ export default async function ParentsPage({ searchParams }: { searchParams: Prom
       <PageHeader
         title="Parents"
         description="Parent and guardian logins. A parent sees fees, results, hostel lists, orders and buttery cards for the children linked to them."
+        actions={
+          <JumpButton target="new-parent">
+            <Plus /> New parent login
+          </JumpButton>
+        }
       />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-3">
@@ -84,7 +91,7 @@ export default async function ParentsPage({ searchParams }: { searchParams: Prom
             </Table>
           </Card>
         </div>
-        <Card className="h-fit">
+        <Card id="new-parent" className="scroll-mt-24 transition-shadow h-fit">
           <CardHeader>
             <CardTitle>New parent login</CardTitle>
           </CardHeader>

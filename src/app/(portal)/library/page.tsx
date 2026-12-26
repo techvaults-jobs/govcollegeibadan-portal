@@ -5,6 +5,8 @@ import { requireCapability } from "@/lib/session"
 import { formatDate, fullName, lagosToday, schoolDay } from "@/lib/utils"
 import { availability, LOAN_DAYS, MAX_LOANS } from "@/lib/library"
 import { issueBookAction, returnBook, remindOverdue, saveBook } from "@/app/actions/library"
+import { Plus } from "lucide-react"
+import { JumpButton } from "@/components/layout/jump-button"
 import { PageHeader, Stat } from "@/components/layout/page-header"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { RemotePicker, StudentPicker } from "@/components/forms/remote-picker"
@@ -55,6 +57,11 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
       <PageHeader
         title="Library"
         description={`Lend books to students (up to ${MAX_LOANS} at a time, ${LOAN_DAYS} days by default) and keep the catalogue.`}
+        actions={
+          <JumpButton target="lend-book">
+            <Plus /> Lend a book
+          </JumpButton>
+        }
       />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label="Titles" value={titles} />
@@ -160,7 +167,7 @@ async function Loans({ today }: { today: Date }) {
           </Table>
         </Card>
       </div>
-      <Card className="h-fit">
+      <Card id="lend-book" className="scroll-mt-24 transition-shadow h-fit">
         <CardHeader>
           <CardTitle>Lend a book</CardTitle>
         </CardHeader>

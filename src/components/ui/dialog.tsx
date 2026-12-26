@@ -49,6 +49,10 @@ export function DialogContent({
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-navy-900/55 backdrop-blur-[2px] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
       <DialogPrimitive.Content
+        // A type-to-search list floats outside the dialog; picking from it must not close the dialog.
+        onInteractOutside={(event) => {
+          if ((event.target as Element | null)?.closest?.("[data-combobox-list]")) event.preventDefault()
+        }}
         className={cn(
           "fixed z-50 flex max-h-[92dvh] w-full flex-col overflow-hidden bg-card shadow-2xl outline-none",
           // Phones: a bottom sheet.

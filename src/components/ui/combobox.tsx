@@ -208,7 +208,10 @@ export function Combobox({
               ref={list}
               id={listId}
               role="listbox"
+              data-combobox-list
               style={{
+                // Clickable even under an open dialog, which turns pointer events off outside itself.
+                pointerEvents: "auto",
                 position: "fixed",
                 left: rect.left,
                 width: Math.max(rect.width, 220),

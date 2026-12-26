@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Trash2 } from "lucide-react"
+import { Trash2, Plus } from "lucide-react"
 import type { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
@@ -8,6 +8,7 @@ import { can } from "@/lib/roles"
 import { getCurrentTerm, termLabel } from "@/lib/terms"
 import { formatDateTime, fullName } from "@/lib/utils"
 import { deleteConduct } from "@/app/actions/conduct"
+import { JumpButton } from "@/components/layout/jump-button"
 import { PageHeader, Stat } from "@/components/layout/page-header"
 import { ActionForm } from "@/components/forms/action-form"
 import { ConductForm } from "@/components/forms/conduct-form"
@@ -66,6 +67,11 @@ export default async function ConductPage({ searchParams }: { searchParams: Prom
       <PageHeader
         title="Conduct"
         description={`Merits and incidents${term ? ` for ${termLabel(term)}` : ""}. Points count for each student's house: merits add, incidents take away.`}
+        actions={
+          <JumpButton target="record-conduct">
+            <Plus /> Record a merit or incident
+          </JumpButton>
+        }
       />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label="Merits this term" value={merits} tone="green" />
@@ -184,7 +190,7 @@ export default async function ConductPage({ searchParams }: { searchParams: Prom
             </Table>
           </Card>
         </div>
-        <Card className="h-fit">
+        <Card id="record-conduct" className="scroll-mt-24 transition-shadow h-fit">
           <CardHeader>
             <CardTitle>Record</CardTitle>
           </CardHeader>

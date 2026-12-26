@@ -6,6 +6,7 @@ import { can } from "@/lib/roles"
 import { formatDateTime, fullName, now, startOfLagosDay } from "@/lib/utils"
 import { EXEAT_LABELS, EXEAT_TONE } from "@/lib/options"
 import { requestExeat, decideExeat, checkOutExeat, checkInExeat, cancelExeat } from "@/app/actions/exeats"
+import { JumpButton } from "@/components/layout/jump-button"
 import { PageHeader, Stat } from "@/components/layout/page-header"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { StudentPicker } from "@/components/forms/remote-picker"
@@ -16,7 +17,7 @@ import { Badge } from "@/components/ui/badge"
 import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table"
 import { ActionDialog } from "@/components/forms/action-dialog"
 import { Textarea } from "@/components/ui/input"
-import { XCircle } from "lucide-react"
+import { XCircle, Plus } from "lucide-react"
 
 export const metadata: Metadata = { title: "Exeats" }
 
@@ -65,6 +66,11 @@ export default async function ExeatsPage() {
       <PageHeader
         title="Exeats"
         description="Boarders' permission to leave school: approve requests, check students out at the gate and back in on return."
+        actions={
+          <JumpButton target="raise-exeat">
+            <Plus /> Raise an exeat
+          </JumpButton>
+        }
       />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label="Waiting for approval" value={waiting.length} tone="gold" />
@@ -260,7 +266,7 @@ export default async function ExeatsPage() {
         </div>
 
         {approve ? (
-          <Card className="h-fit">
+          <Card id="raise-exeat" className="scroll-mt-24 transition-shadow h-fit">
             <CardHeader>
               <CardTitle>Raise an exeat</CardTitle>
               <CardDescription>For a request made in person or by phone. It is approved at once and the family is told.</CardDescription>

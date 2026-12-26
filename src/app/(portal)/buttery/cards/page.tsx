@@ -9,8 +9,9 @@ import { formatCard } from "@/lib/wallet"
 import { issueCard } from "@/app/actions/buttery"
 import { PageHeader, Stat } from "@/components/layout/page-header"
 import { UrlSearch } from "@/components/forms/url-filters"
-import { ActionForm, SubmitButton } from "@/components/forms/action-form"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { ActionDialog } from "@/components/forms/action-dialog"
+import { Card } from "@/components/ui/card"
+import { CreditCard, Plus } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Field } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
@@ -19,11 +20,11 @@ import { Combobox } from "@/components/ui/combobox"
 
 export const metadata: Metadata = { title: "Buttery Cards" }
 
-export default async function CardsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default async function CardsPage({ searchParams }: { searchParams: Promise<{ q?: string; issue?: string }> }) {
   const user = await requireUser()
   if (!can(user.role, "buttery.manage") && !can(user.role, "buttery.sell")) redirect("/dashboard?denied=1")
   const manage = can(user.role, "buttery.manage")
-  const { q } = await searchParams
+  const { q, issue } = await searchParams
 
   const [wallets, totals, uncarded] = await Promise.all([
     prisma.wallet.findMany({
@@ -56,13 +57,57 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
       <PageHeader
         title="Buttery Cards"
         description="Every student card, its balance and status. The total balance is money held for students and must match the buttery account."
+        actions={
+          manage ? (
+            uncarded.length ? (
+              <ActionDialog
+                action={issueCard}
+                trigger={
+                  <>
+                    <Plus /> Issue a card
+                  </>
+                }
+                triggerVariant="default"
+                triggerSize="default"
+                defaultOpen={Boolean(issue && uncarded.some((s) => s.id === issue))}
+                icon={<CreditCard />}
+                title="Issue a buttery card"
+                description={`${uncarded.length} boarder${uncarded.length === 1 ? "" : "s"} without a card. The card number is made for you; give the student their starting PIN in person.`}
+                submitLabel="Issue card"
+              >
+                <Field label="Boarder" htmlFor="studentId">
+                  <Combobox
+                    id="studentId"
+                    name="studentId"
+                    required
+                    defaultValue={uncarded.some((s) => s.id === issue) ? issue : undefined}
+                    placeholder="Type a name or admission number"
+                    options={uncarded.map((s) => ({ value: s.id, label: `${s.lastName} ${s.firstName}`, hint: s.admissionNo }))}
+                  />
+                </Field>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Starting PIN" htmlFor="pin" hint="Four digits. The parent or student can change it.">
+                    <Input id="pin" name="pin" inputMode="numeric" maxLength={4} pattern="\d{4}" required autoComplete="off" />
+                  </Field>
+                  <Field label="Daily limit (₦, optional)" htmlFor="dailyLimit">
+                    <Input id="dailyLimit" name="dailyLimit" inputMode="decimal" placeholder="3000" />
+                  </Field>
+                </div>
+              </ActionDialog>
+            ) : (
+              <span className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">
+                Every boarder has a card
+              </span>
+            )
+          ) : undefined
+        }
       />
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat label="Cards issued" value={totals._count} />
         {manage ? <Stat label="Held on cards" value={naira(totals._sum.balanceKobo ?? 0)} tone="gold" /> : null}
         <Stat label="Frozen" value={frozen} tone="maroon" />
       </div>
-      <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div>
         <div className="space-y-3">
           <UrlSearch placeholder="Card no., surname, admission no." />
           <Card>
@@ -102,37 +147,6 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
             </Table>
           </Card>
         </div>
-        {manage ? (
-          <Card className="h-fit">
-            <CardHeader>
-              <CardTitle>Issue a card</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {uncarded.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Every boarder has a card.</p>
-              ) : (
-                <ActionForm action={issueCard} resetOnSuccess className="flex flex-col gap-3">
-                  <Field label={`Boarder (${uncarded.length} without a card)`} htmlFor="studentId">
-                    <Combobox
-                      id="studentId"
-                      name="studentId"
-                      required
-                      placeholder="Type a name or admission number"
-                      options={uncarded.map((s) => ({ value: s.id, label: `${s.lastName} ${s.firstName}`, hint: s.admissionNo }))}
-                    />
-                  </Field>
-                  <Field label="Starting PIN" htmlFor="pin" hint="The parent or student can change it in the portal.">
-                    <Input id="pin" name="pin" inputMode="numeric" maxLength={4} pattern="\d{4}" required />
-                  </Field>
-                  <Field label="Daily limit (₦, optional)" htmlFor="dailyLimit">
-                    <Input id="dailyLimit" name="dailyLimit" inputMode="decimal" placeholder="3000" />
-                  </Field>
-                  <SubmitButton>Issue card</SubmitButton>
-                </ActionForm>
-              )}
-            </CardContent>
-          </Card>
-        ) : null}
       </div>
     </div>
   )

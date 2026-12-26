@@ -4,6 +4,8 @@ import { requireCapability } from "@/lib/session"
 import { labelize, naira } from "@/lib/utils"
 import { CLASS_LEVELS, levelLabel, productCategoryOptions } from "@/lib/options"
 import { createProduct, updateProduct } from "@/app/actions/store"
+import { Plus } from "lucide-react"
+import { JumpButton } from "@/components/layout/jump-button"
 import { PageHeader } from "@/components/layout/page-header"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -22,6 +24,11 @@ export default async function ProductsPage() {
       <PageHeader
         title="Store Products"
         description="What parents can order. Change a price, add stock received, or take an item off sale."
+        actions={
+          <JumpButton target="new-product">
+            <Plus /> New product
+          </JumpButton>
+        }
       />
       <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card>
@@ -71,7 +78,7 @@ export default async function ProductsPage() {
             </TBody>
           </Table>
         </Card>
-        <Card className="h-fit">
+        <Card id="new-product" className="scroll-mt-24 transition-shadow h-fit">
           <CardHeader>
             <CardTitle>New product</CardTitle>
           </CardHeader>

@@ -4,6 +4,8 @@ import { requireCapability } from "@/lib/session"
 import { formatDateTime } from "@/lib/utils"
 import { audienceOptions, PLACEHOLDERS } from "@/lib/messages"
 import { sendMessageAction } from "@/app/actions/messages"
+import { Plus } from "lucide-react"
+import { JumpButton } from "@/components/layout/jump-button"
 import { PageHeader, EmptyState } from "@/components/layout/page-header"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -51,12 +53,17 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
       <PageHeader
         title="Messages"
         description="Send a notice to a group of families or staff. It arrives under the bell in their portal, on the phone app too."
+        actions={
+          <JumpButton target="new-message">
+            <Plus /> New message
+          </JumpButton>
+        }
       />
       {options.length === 0 ? (
         <EmptyState title="No one to message">Teachers can message the families of the classes whose register they keep.</EmptyState>
       ) : (
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
-          <Card>
+          <Card id="new-message" className="scroll-mt-24 transition-shadow">
             <CardHeader>
               <CardTitle>New message</CardTitle>
               <CardDescription>

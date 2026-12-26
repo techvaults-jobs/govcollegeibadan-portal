@@ -4,6 +4,8 @@ import { requireCapability, familyStudentIds } from "@/lib/session"
 import { formatDateTime, fullName } from "@/lib/utils"
 import { EXEAT_LABELS, EXEAT_TONE } from "@/lib/options"
 import { requestExeat, cancelExeat } from "@/app/actions/exeats"
+import { Plus } from "lucide-react"
+import { JumpButton } from "@/components/layout/jump-button"
 import { PageHeader, EmptyState } from "@/components/layout/page-header"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { ExeatFields } from "@/components/forms/exeat-fields"
@@ -31,6 +33,11 @@ export default async function MyExeatsPage() {
     <PageHeader
       title="Exeats"
       description="Ask for permission for your boarder to leave school. The house master approves it, and you are told when your child leaves and returns."
+      actions={
+        <JumpButton target="request-exeat">
+          <Plus /> Request an exeat
+        </JumpButton>
+      }
     />
   )
   if (boarders.length === 0)
@@ -83,7 +90,7 @@ export default async function MyExeatsPage() {
           ))}
         </div>
         {canRequest ? (
-          <Card className="h-fit">
+          <Card id="request-exeat" className="scroll-mt-24 transition-shadow h-fit">
             <CardHeader>
               <CardTitle>Request an exeat</CardTitle>
               <CardDescription>The person collecting must show identification at the gate.</CardDescription>

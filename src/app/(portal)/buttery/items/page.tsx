@@ -2,6 +2,8 @@ import type { Metadata } from "next"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
 import { saveButteryItem } from "@/app/actions/buttery"
+import { Plus } from "lucide-react"
+import { JumpButton } from "@/components/layout/jump-button"
 import { PageHeader } from "@/components/layout/page-header"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -16,7 +18,15 @@ export default async function ButteryItemsPage() {
   const items = await prisma.butteryItem.findMany({ orderBy: [{ isActive: "desc" }, { category: "asc" }, { name: "asc" }] })
   return (
     <div className="space-y-6">
-      <PageHeader title="Buttery Items" description="What the buttery sells, at what price, and how many are on the shelf." />
+      <PageHeader
+        title="Buttery Items"
+        description="What the buttery sells, at what price, and how many are on the shelf."
+        actions={
+          <JumpButton target="new-item">
+            <Plus /> New item
+          </JumpButton>
+        }
+      />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card>
           <Table>
@@ -51,7 +61,7 @@ export default async function ButteryItemsPage() {
             </TBody>
           </Table>
         </Card>
-        <Card className="h-fit">
+        <Card id="new-item" className="scroll-mt-24 transition-shadow h-fit">
           <CardHeader>
             <CardTitle>New item</CardTitle>
           </CardHeader>

@@ -4,6 +4,8 @@ import { requireCapability } from "@/lib/session"
 import { ROLE_LABELS } from "@/lib/roles"
 import { formatDateTime } from "@/lib/utils"
 import { createStaff, resetLogin, setUserActive } from "@/app/actions/admin"
+import { Plus } from "lucide-react"
+import { JumpButton } from "@/components/layout/jump-button"
 import { PageHeader } from "@/components/layout/page-header"
 import { UrlSearch, UrlSelect } from "@/components/forms/url-filters"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
@@ -65,7 +67,15 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
       .join("")
   return (
     <div className="space-y-6">
-      <PageHeader title="Staff & Logins" description="Everyone who works in the portal and what their role lets them do." />
+      <PageHeader
+        title="Staff & Logins"
+        description="Everyone who works in the portal and what their role lets them do."
+        actions={
+          <JumpButton target="new-staff">
+            <Plus /> New staff login
+          </JumpButton>
+        }
+      />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-3">
           <div className="flex flex-wrap gap-2">
@@ -156,7 +166,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
           </Card>
         </div>
         <div className="space-y-6">
-          <Card className="h-fit">
+          <Card id="new-staff" className="scroll-mt-24 transition-shadow h-fit">
             <CardHeader>
               <CardTitle>New staff login</CardTitle>
             </CardHeader>

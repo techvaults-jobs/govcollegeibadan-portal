@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { Printer, X } from "lucide-react"
+import { Printer, X, Plus } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
 import { can } from "@/lib/roles"
@@ -9,6 +9,7 @@ import { formatDate, formatDateTime, fullName, isOverdue, labelize, naira } from
 import { termLabel } from "@/lib/terms"
 import { recordPayment, cancelInvoice, addInvoiceAdjustment, deleteInvoiceAdjustment, setInvoiceDueDate } from "@/app/actions/fees"
 import { feeCategoryOptions } from "@/lib/options"
+import { JumpButton } from "@/components/layout/jump-button"
 import { PageHeader } from "@/components/layout/page-header"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { PrintButton } from "@/components/forms/print-button"
@@ -56,6 +57,9 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             >
               Student profile
             </Link>
+            <JumpButton target="record-payment">
+              <Plus /> Record a payment
+            </JumpButton>
           </>
         }
       />
@@ -190,7 +194,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             </CardContent>
           </Card>
           {canRecord ? (
-            <Card>
+            <Card id="record-payment" className="scroll-mt-24 transition-shadow">
               <CardHeader>
                 <CardTitle>Record a payment</CardTitle>
               </CardHeader>

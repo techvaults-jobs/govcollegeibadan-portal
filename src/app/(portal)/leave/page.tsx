@@ -8,6 +8,7 @@ import { formatDate, lagosToday, schoolDay } from "@/lib/utils"
 import { LEAVE_LABELS } from "@/lib/options"
 import { lagosWeekday } from "@/lib/timetable"
 import { requestLeave, decideLeave, cancelLeave } from "@/app/actions/leave"
+import { JumpButton } from "@/components/layout/jump-button"
 import { PageHeader, Stat } from "@/components/layout/page-header"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -16,7 +17,7 @@ import { Field } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table"
 import { ActionDialog } from "@/components/forms/action-dialog"
-import { XCircle } from "lucide-react"
+import { XCircle, Plus } from "lucide-react"
 
 export const metadata: Metadata = { title: "Leave" }
 
@@ -87,6 +88,11 @@ export default async function LeavePage() {
           approver
             ? "Decide staff leave requests and see who is away, with the lessons that need cover."
             : "Ask for leave and follow your requests."
+        }
+        actions={
+          <JumpButton target="request-leave">
+            <Plus /> Request leave
+          </JumpButton>
         }
       />
       {approver ? (
@@ -258,7 +264,7 @@ export default async function LeavePage() {
               </TBody>
             </Table>
           </Card>
-          <Card className="h-fit">
+          <Card id="request-leave" className="scroll-mt-24 transition-shadow h-fit">
             <CardHeader>
               <CardTitle>Request leave</CardTitle>
               <CardDescription>The principal is told at once. Weekends are not counted.</CardDescription>

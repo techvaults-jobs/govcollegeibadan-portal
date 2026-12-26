@@ -1,11 +1,12 @@
 import type { Metadata } from "next"
-import { CalendarPlus, Trash2 } from "lucide-react"
+import { CalendarPlus, Trash2, Plus } from "lucide-react"
 import type { EventCategory } from "@prisma/client"
 import { requireUser } from "@/lib/session"
 import { can } from "@/lib/roles"
 import { lagosToday, schoolDay } from "@/lib/utils"
 import { calendarEntries, CATEGORY_LABELS, type CalendarEntry } from "@/lib/calendar"
 import { createEvent, deleteEvent } from "@/app/actions/calendar"
+import { JumpButton } from "@/components/layout/jump-button"
 import { PageHeader, EmptyState } from "@/components/layout/page-header"
 import { UrlSelect } from "@/components/forms/url-filters"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
@@ -52,12 +53,17 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         title="School Calendar"
         description="Term dates, exams, holidays, meetings and sports. Download it into your phone's calendar so you never miss a date."
         actions={
-          <a
-            href="/api/calendar"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-md border px-4 text-sm font-semibold hover:bg-muted"
-          >
-            <CalendarPlus className="h-4 w-4" /> Add to my calendar
-          </a>
+          <>
+            <a
+              href="/api/calendar"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-md border px-4 text-sm font-semibold hover:bg-muted"
+            >
+              <CalendarPlus className="h-4 w-4" /> Add to my calendar
+            </a>
+            <JumpButton target="add-event">
+              <Plus /> Add an event
+            </JumpButton>
+          </>
         }
       />
       <UrlSelect
@@ -84,7 +90,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           ))}
         </div>
         {manage ? (
-          <Card className="h-fit">
+          <Card id="add-event" className="scroll-mt-24 transition-shadow h-fit">
             <CardHeader>
               <CardTitle>Add an event</CardTitle>
             </CardHeader>

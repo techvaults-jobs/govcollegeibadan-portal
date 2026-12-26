@@ -9,6 +9,7 @@ import { notFound } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
 import { can } from "@/lib/roles"
+import { Button } from "@/components/ui/button"
 import { TERM_LABELS, getCurrentTerm, termLabel } from "@/lib/terms"
 import { formatDate, fullName, naira, ordinal } from "@/lib/utils"
 import { updateStudent, linkParent, unlinkParent, resetLogin } from "@/app/actions/admin"
@@ -390,6 +391,18 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
                 <Link href={`/buttery/cards/${student.wallet.id}`} className="font-semibold text-secondary hover:underline">
                   {naira(student.wallet.balanceKobo)} on card
                 </Link>
+              </CardContent>
+            </Card>
+          ) : student.isBoarder && student.status === "ACTIVE" && can(user.role, "buttery.manage") ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Buttery card</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                <p className="text-muted-foreground">No card yet, so {student.firstName} cannot buy at the buttery.</p>
+                <Button asChild size="sm">
+                  <Link href={`/buttery/cards?issue=${student.id}`}>Issue a buttery card</Link>
+                </Button>
               </CardContent>
             </Card>
           ) : null}

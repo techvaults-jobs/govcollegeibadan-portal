@@ -2,6 +2,8 @@ import type { Metadata } from "next"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
 import { createChecklistItem, toggleChecklistItem } from "@/app/actions/hostel"
+import { Plus } from "lucide-react"
+import { JumpButton } from "@/components/layout/jump-button"
 import { PageHeader } from "@/components/layout/page-header"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -20,6 +22,11 @@ export default async function ChecklistItemsPage() {
       <PageHeader
         title="Boarder's List"
         description="What every boarder must bring at resumption. Parents see this list once the hostel fee is paid."
+        actions={
+          <JumpButton target="add-item">
+            <Plus /> Add an item
+          </JumpButton>
+        }
       />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card>
@@ -56,7 +63,7 @@ export default async function ChecklistItemsPage() {
             </TBody>
           </Table>
         </Card>
-        <Card className="h-fit">
+        <Card id="add-item" className="scroll-mt-24 transition-shadow h-fit">
           <CardHeader>
             <CardTitle>Add an item</CardTitle>
           </CardHeader>

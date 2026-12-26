@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import type { ExpenseStatus, Prisma } from "@prisma/client"
-import { CheckCircle2, Wallet, XCircle } from "lucide-react"
+import { CheckCircle2, Wallet, XCircle, Plus } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
 import { can } from "@/lib/roles"
@@ -8,6 +8,7 @@ import { getCurrentTerm, termLabel } from "@/lib/terms"
 import { EXPENSE_CATEGORIES, PAYMENT_METHODS, PETTY_CASH_KOBO } from "@/lib/options"
 import { formatDate, lagosToday, naira } from "@/lib/utils"
 import { requestExpense, decideExpense, payExpense, withdrawExpense } from "@/app/actions/expenses"
+import { JumpButton } from "@/components/layout/jump-button"
 import { PageHeader, Stat } from "@/components/layout/page-header"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { ActionDialog } from "@/components/forms/action-dialog"
@@ -79,6 +80,11 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
           everything
             ? `Money going out${term ? ` in ${termLabel(term)}` : ""}: requests, approvals and payments. Petty cash under ${naira(PETTY_CASH_KOBO)} recorded by the bursar approves itself.`
             : "Ask for money to be spent for your department and follow the request through approval and payment."
+        }
+        actions={
+          <JumpButton target="ask-spending">
+            <Plus /> Ask for spending
+          </JumpButton>
         }
       />
       {everything ? (
@@ -260,7 +266,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
         </div>
 
         <div className="space-y-6">
-          <Card className="h-fit">
+          <Card id="ask-spending" className="scroll-mt-24 transition-shadow h-fit">
             <CardHeader>
               <CardTitle>Ask for spending</CardTitle>
               <CardDescription>

@@ -1,11 +1,12 @@
 import type { Metadata } from "next"
-import { Pin, Trash2 } from "lucide-react"
+import { Pin, Trash2, Plus } from "lucide-react"
 import type { AnnouncementAudience } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { requireUser } from "@/lib/session"
 import { can, isStaffRole } from "@/lib/roles"
 import { formatDateTime } from "@/lib/utils"
 import { createAnnouncement, deleteAnnouncement } from "@/app/actions/admin"
+import { JumpButton } from "@/components/layout/jump-button"
 import { PageHeader, EmptyState } from "@/components/layout/page-header"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -28,7 +29,15 @@ export default async function AnnouncementsPage() {
   })
   return (
     <div className="space-y-6">
-      <PageHeader title="Announcements" description="News and notices from the school." />
+      <PageHeader
+        title="Announcements"
+        description="News and notices from the school."
+        actions={
+          <JumpButton target="post-announcement">
+            <Plus /> Post an announcement
+          </JumpButton>
+        }
+      />
       <div className={`grid gap-6 ${manage ? "xl:grid-cols-[minmax(0,1fr)_380px]" : ""}`}>
         <div className="space-y-4">
           {items.length === 0 ? <EmptyState title="No announcements yet" /> : null}
@@ -63,7 +72,7 @@ export default async function AnnouncementsPage() {
           ))}
         </div>
         {manage ? (
-          <Card className="h-fit">
+          <Card id="post-announcement" className="scroll-mt-24 transition-shadow h-fit">
             <CardHeader>
               <CardTitle>Post an announcement</CardTitle>
             </CardHeader>

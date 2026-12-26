@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { Trash2 } from "lucide-react"
+import { Trash2, Plus } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
 import { can } from "@/lib/roles"
@@ -7,6 +7,7 @@ import { naira, labelize } from "@/lib/utils"
 import { TERM_LABELS } from "@/lib/terms"
 import { CLASS_LEVELS, feeCategoryOptions, levelLabel } from "@/lib/options"
 import { createFeeItem, deleteFeeItem, billStudents } from "@/app/actions/fees"
+import { JumpButton } from "@/components/layout/jump-button"
 import { PageHeader, Stat, EmptyState } from "@/components/layout/page-header"
 import { TermSelect, resolveTerm } from "@/components/fees/term-select"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
@@ -42,7 +43,14 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
       <PageHeader
         title="Fees & Levies"
         description={`What each student pays for ${TERM_LABELS[term.name]} ${term.session.name}. Fees can target boarders, day students, or particular classes.`}
-        actions={<TermSelect />}
+        actions={
+          <>
+            <TermSelect />
+            <JumpButton target="add-fee">
+              <Plus /> Add a fee or levy
+            </JumpButton>
+          </>
+        }
       />
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat label="Billed" value={naira(billed)} hint={`${invoiceCount} invoices`} />
@@ -118,7 +126,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         </Card>
 
         {manage ? (
-          <Card className="h-fit">
+          <Card id="add-fee" className="scroll-mt-24 transition-shadow h-fit">
             <CardHeader>
               <CardTitle>Add a fee or levy</CardTitle>
             </CardHeader>

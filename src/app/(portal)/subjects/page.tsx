@@ -2,6 +2,8 @@ import type { Metadata } from "next"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
 import { createSubject } from "@/app/actions/admin"
+import { Plus } from "lucide-react"
+import { JumpButton } from "@/components/layout/jump-button"
 import { PageHeader } from "@/components/layout/page-header"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -17,7 +19,15 @@ export default async function SubjectsPage() {
   const subjects = await prisma.subject.findMany({ include: { _count: { select: { classes: true } } }, orderBy: { name: "asc" } })
   return (
     <div className="space-y-6">
-      <PageHeader title="Subjects" description="Subjects taught in the junior and senior schools." />
+      <PageHeader
+        title="Subjects"
+        description="Subjects taught in the junior and senior schools."
+        actions={
+          <JumpButton target="new-subject">
+            <Plus /> New subject
+          </JumpButton>
+        }
+      />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card>
           <Table>
@@ -43,7 +53,7 @@ export default async function SubjectsPage() {
             </TBody>
           </Table>
         </Card>
-        <Card className="h-fit">
+        <Card id="new-subject" className="scroll-mt-24 transition-shadow h-fit">
           <CardHeader>
             <CardTitle>New subject</CardTitle>
           </CardHeader>

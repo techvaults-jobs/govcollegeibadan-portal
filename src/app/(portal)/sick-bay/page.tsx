@@ -7,6 +7,8 @@ import { can } from "@/lib/roles"
 import { formatDateTime, fullName, startOfLagosDay } from "@/lib/utils"
 import { OUTCOME_LABELS } from "@/lib/options"
 import { recordVisit, dischargeVisit } from "@/app/actions/sick-bay"
+import { Plus } from "lucide-react"
+import { JumpButton } from "@/components/layout/jump-button"
 import { PageHeader, Stat } from "@/components/layout/page-header"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { StudentPicker } from "@/components/forms/remote-picker"
@@ -58,6 +60,11 @@ export default async function SickBayPage() {
       <PageHeader
         title="Sick Bay"
         description="Every visit is recorded here and the family is told straight away, and again when the student is discharged."
+        actions={
+          <JumpButton target="record-visit">
+            <Plus /> Record a visit
+          </JumpButton>
+        }
       />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label="Visits today" value={todayCount} />
@@ -158,7 +165,7 @@ export default async function SickBayPage() {
         </div>
 
         {record ? (
-          <Card className="h-fit">
+          <Card id="record-visit" className="scroll-mt-24 transition-shadow h-fit">
             <CardHeader>
               <CardTitle>Record a visit</CardTitle>
             </CardHeader>

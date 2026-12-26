@@ -1,10 +1,11 @@
 import type { Metadata } from "next"
-import { Trash2 } from "lucide-react"
+import { Trash2, Plus } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
 import { can } from "@/lib/roles"
 import { formatDate, lagosToday, schoolDay } from "@/lib/utils"
 import { setHomework, deleteHomework } from "@/app/actions/homework"
+import { JumpButton } from "@/components/layout/jump-button"
 import { PageHeader, EmptyState } from "@/components/layout/page-header"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { Combobox } from "@/components/ui/combobox"
@@ -81,6 +82,11 @@ export default async function HomeworkPage() {
       <PageHeader
         title="Homework"
         description="Set homework for the classes you teach. Students are told at once, tick it off when done, and parents can see it."
+        actions={
+          <JumpButton target="set-homework">
+            <Plus /> Set homework
+          </JumpButton>
+        }
       />
       {offerings.length === 0 ? (
         <EmptyState title="No subjects assigned to you">
@@ -109,7 +115,7 @@ export default async function HomeworkPage() {
               </Card>
             ) : null}
           </div>
-          <Card className="h-fit">
+          <Card id="set-homework" className="scroll-mt-24 transition-shadow h-fit">
             <CardHeader>
               <CardTitle>Set homework</CardTitle>
               <CardDescription>The class&apos;s students get a notification straight away.</CardDescription>

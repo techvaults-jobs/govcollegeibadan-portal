@@ -19,6 +19,8 @@ type Props = {
   submitLabel: string
   /** The fields (and hidden inputs) the action needs. */
   children: React.ReactNode
+  /** Open on arrival (e.g. a link from another page asked for this form). */
+  defaultOpen?: boolean
 }
 
 /**
@@ -37,8 +39,9 @@ export function ActionDialog({
   tone,
   submitLabel,
   children,
+  defaultOpen = false,
 }: Props) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(defaultOpen)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>

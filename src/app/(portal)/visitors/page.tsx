@@ -6,6 +6,8 @@ import { can } from "@/lib/roles"
 import { formatDate, formatDateTime, fullName, lagosToday, now, schoolDay } from "@/lib/utils"
 import { VISIT_PURPOSES } from "@/lib/options"
 import { signInVisitor, signOutVisitor } from "@/app/actions/visitors"
+import { Plus } from "lucide-react"
+import { JumpButton } from "@/components/layout/jump-button"
 import { PageHeader, Stat } from "@/components/layout/page-header"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { StudentPicker } from "@/components/forms/remote-picker"
@@ -66,6 +68,11 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
       <PageHeader
         title="Visitors' Book"
         description="Sign every visitor in at the gate and out when they leave, so the school always knows who is on site."
+        actions={
+          <JumpButton target="sign-in-visitor">
+            <Plus /> Sign a visitor in
+          </JumpButton>
+        }
       />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label="On site now" value={onSite.length} tone="gold" />
@@ -167,7 +174,7 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
           </Card>
         </div>
 
-        <Card className="h-fit">
+        <Card id="sign-in-visitor" className="scroll-mt-24 transition-shadow h-fit">
           <CardHeader>
             <CardTitle>Sign a visitor in</CardTitle>
           </CardHeader>

@@ -410,6 +410,7 @@ function QuickLinks({ role }: { role: CurrentUser["role"] }) {
     { href: "/fees", label: "Set term fees", show: can(role, "fees.manage") },
     { href: "/students/new", label: "Add a student", show: can(role, "students.manage") },
     { href: "/students/import", label: "Import students", show: can(role, "students.import") },
+    { href: "/admissions", label: "Review applications", show: can(role, "admissions.manage") },
     { href: "/attendance", label: "Take attendance", show: can(role, "attendance.mark") },
     { href: "/homework", label: "Set homework", show: can(role, "homework.set") },
     { href: "/conduct", label: "Record a merit or incident", show: can(role, "conduct.record") },
@@ -419,11 +420,18 @@ function QuickLinks({ role }: { role: CurrentUser["role"] }) {
     { href: "/sick-bay", label: "Record a sick bay visit", show: can(role, "health.record") },
     { href: "/exeats", label: "Exeats", show: can(role, "exeat.gate") },
     { href: "/leave", label: "Staff leave", show: can(role, "leave.approve") },
-    { href: "/expenses", label: "Spending", show: can(role, "expenses.request") },
+    {
+      href: "/expenses",
+      label: can(role, "expenses.approve") ? "Approve spending" : "Ask for spending",
+      show: can(role, "expenses.request"),
+    },
+    { href: "/announcements", label: "Post an announcement", show: can(role, "announcements.manage") },
+    { href: "/messages", label: "Message families", show: can(role, "messages.send") },
     { href: "/library", label: "Lend a book", show: can(role, "library.manage") },
     { href: "/visitors", label: "Sign a visitor in", show: can(role, "visitors.manage") },
     { href: "/store/orders", label: "Store orders", show: can(role, "store.manage") },
     { href: "/buttery", label: "Open the buttery till", show: can(role, "buttery.sell") },
+    { href: "/buttery/cards", label: "Issue a buttery card", show: can(role, "buttery.manage") },
   ].filter((l) => l.show)
   if (links.length === 0) return null
   return (
