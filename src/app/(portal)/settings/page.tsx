@@ -10,6 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Input } from "@/components/ui/input"
 import { Field } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
+import { CheckCircle2, AlertTriangle, XCircle } from "lucide-react"
+import { goLiveChecks } from "@/lib/readiness"
 
 export const metadata: Metadata = { title: "Settings" }
 
@@ -19,9 +21,40 @@ export default async function SettingsPage() {
   const academic = can(user.role, "results.publish")
   const money = can(user.role, "fees.manage")
   const appUrl = process.env.APP_URL ?? process.env.NEXTAUTH_URL ?? ""
+  const checks = user.role === "SUPER_ADMIN" ? await goLiveChecks() : []
+  const failing = checks.filter((c) => c.status === "fail").length
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader title="Settings" />
+      {checks.length ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Go-live readiness</CardTitle>
+            <CardDescription>
+              {failing
+                ? `${failing} thing${failing === 1 ? "" : "s"} to fix before the school relies on the portal. The full steps are in docs/GO-LIVE.md.`
+                : "Nothing blocking. Work through the warnings when you can."}
+            </CardDescription>
+          </CardHeader>
+          <ul className="divide-y border-t">
+            {checks.map((c) => (
+              <li key={c.title} className="flex gap-3 px-5 py-3 text-sm">
+                {c.status === "pass" ? (
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-label="Ready" />
+                ) : c.status === "warn" ? (
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-label="Worth doing" />
+                ) : (
+                  <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-label="Must fix" />
+                )}
+                <span className="min-w-0">
+                  <span className="block font-semibold text-navy">{c.title}</span>
+                  <span className="block text-muted-foreground">{c.detail}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
       <ActionForm action={updateSettings} className="space-y-6">
         {academic ? (
           <Card>

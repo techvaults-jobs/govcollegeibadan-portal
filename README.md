@@ -96,4 +96,4 @@ For online payments locally, put Paystack **test** keys in `.env`. Without keys,
 
 ## Deploying
 
-See [docs/DEPLOY-RAILWAY.md](docs/DEPLOY-RAILWAY.md).
+See [docs/DEPLOY-RAILWAY.md](docs/DEPLOY-RAILWAY.md). To switch from the demo to the school's live portal, follow [docs/GO-LIVE.md](docs/GO-LIVE.md); **Settings → Go-live readiness** checks the running portal against it.
