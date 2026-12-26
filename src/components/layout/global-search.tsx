@@ -103,9 +103,9 @@ export function GlobalSearch({ role }: { role: UserRole }) {
         </button>
       </DialogPrimitive.Trigger>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-navy-900/50 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-navy-900/55 backdrop-blur-[2px] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content
-          className="fixed inset-x-0 top-0 z-50 mx-auto flex max-h-[85dvh] w-full max-w-xl flex-col overflow-hidden border bg-card shadow-2xl data-[state=open]:animate-in data-[state=open]:fade-in-0 sm:top-[10vh] sm:w-[calc(100%-2rem)] sm:rounded-lg"
+          className="fixed inset-x-0 top-0 z-50 mx-auto flex max-h-[85dvh] w-full max-w-xl flex-col overflow-hidden border bg-card shadow-2xl duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-2 sm:top-[10vh] sm:w-[calc(100%-2rem)] sm:rounded-lg"
           aria-describedby={undefined}
         >
           <DialogPrimitive.Title className="sr-only">Search</DialogPrimitive.Title>

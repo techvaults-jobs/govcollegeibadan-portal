@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge"
 import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table"
 import { Avatar } from "@/components/ui/avatar"
 import { PhotoUpload } from "@/components/forms/photo-upload"
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
 import { photoUrl, photoVersions } from "@/lib/photos"
 
 export const metadata: Metadata = { title: "Staff & Logins" }
@@ -31,9 +32,9 @@ const ROLES = [
   "SUPER_ADMIN",
 ] as const
 
-export default async function StaffPage({ searchParams }: { searchParams: Promise<{ photo?: string; q?: string; role?: string }> }) {
+export default async function StaffPage({ searchParams }: { searchParams: Promise<{ q?: string; role?: string }> }) {
   const me = await requireCapability("staff.manage")
-  const { photo, q, role } = await searchParams
+  const { q, role } = await searchParams
   const staff = await prisma.user.findMany({
     where: {
       role: role && (ROLES as readonly string[]).includes(role) ? (role as (typeof ROLES)[number]) : { notIn: ["PARENT", "STUDENT"] },
@@ -62,7 +63,6 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
       .map((w) => w[0])
       .slice(0, 2)
       .join("")
-  const editing = staff.find((u) => u.staff?.id === photo)
   return (
     <div className="space-y-6">
       <PageHeader title="Staff & Logins" description="Everyone who works in the portal and what their role lets them do." />
@@ -89,13 +89,30 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
                     <TD>
                       <div className="flex items-center gap-3">
                         {u.staff ? (
-                          <a href={`/staff?photo=${u.staff.id}`} title="Photo" className="shrink-0">
-                            <Avatar
-                              src={photos.has(u.staff.id) ? photoUrl("STAFF", u.staff.id, photos.get(u.staff.id)!) : null}
-                              initials={initials(u.name)}
-                              className="h-11 w-9 text-xs"
-                            />
-                          </a>
+                          <Dialog>
+                            <DialogTrigger
+                              className="shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              aria-label={`Photo of ${u.name}`}
+                            >
+                              <Avatar
+                                src={photos.has(u.staff.id) ? photoUrl("STAFF", u.staff.id, photos.get(u.staff.id)!) : null}
+                                initials={initials(u.name)}
+                                className="h-11 w-9 text-xs"
+                              />
+                            </DialogTrigger>
+                            <DialogContent
+                              size="sm"
+                              title={`Photo · ${u.name}`}
+                              description="Take it with the phone camera or choose one from the gallery. It is cropped to passport shape."
+                            >
+                              <PhotoUpload
+                                type="staff"
+                                ownerId={u.staff.id}
+                                initials={initials(u.name)}
+                                current={photos.has(u.staff.id) ? photoUrl("STAFF", u.staff.id, photos.get(u.staff.id)!) : null}
+                              />
+                            </DialogContent>
+                          </Dialog>
                         ) : null}
                         <div className="min-w-0">
                           <p className="font-medium">
@@ -139,21 +156,6 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
           </Card>
         </div>
         <div className="space-y-6">
-          {editing?.staff ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>Photo · {editing.name}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <PhotoUpload
-                  type="staff"
-                  ownerId={editing.staff.id}
-                  initials={initials(editing.name)}
-                  current={photos.has(editing.staff.id) ? photoUrl("STAFF", editing.staff.id, photos.get(editing.staff.id)!) : null}
-                />
-              </CardContent>
-            </Card>
-          ) : null}
           <Card className="h-fit">
             <CardHeader>
               <CardTitle>New staff login</CardTitle>

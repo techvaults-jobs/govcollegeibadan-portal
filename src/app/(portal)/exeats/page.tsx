@@ -11,10 +11,12 @@ import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { StudentPicker } from "@/components/forms/remote-picker"
 import { ExeatFields } from "@/components/forms/exeat-fields"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { Field } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table"
+import { ActionDialog } from "@/components/forms/action-dialog"
+import { Textarea } from "@/components/ui/input"
+import { XCircle } from "lucide-react"
 
 export const metadata: Metadata = { title: "Exeats" }
 
@@ -108,14 +110,28 @@ export default async function ExeatsPage() {
                             <input type="hidden" name="decision" value="approve" />
                             <SubmitButton size="sm">Approve</SubmitButton>
                           </ActionForm>
-                          <ActionForm action={decideExeat} className="flex gap-1">
+                          <ActionDialog
+                            action={decideExeat}
+                            trigger="Decline"
+                            tone="danger"
+                            icon={<XCircle />}
+                            title={`Decline exeat for ${e.student.firstName}?`}
+                            description={`${fullName(e.student)} · ${formatDateTime(e.leaveAt)} to ${formatDateTime(e.returnBy)}. The family sees your reason.`}
+                            submitLabel="Decline exeat"
+                          >
                             <input type="hidden" name="exeatId" value={e.id} />
                             <input type="hidden" name="decision" value="decline" />
-                            <Input name="note" placeholder="Reason to decline" className="h-9 w-40" aria-label="Reason to decline" />
-                            <SubmitButton size="sm" variant="outline">
-                              Decline
-                            </SubmitButton>
-                          </ActionForm>
+                            <Field label="Reason for the family" htmlFor={`decline-${e.id}`}>
+                              <Textarea
+                                id={`decline-${e.id}`}
+                                name="note"
+                                rows={3}
+                                maxLength={200}
+                                required
+                                placeholder="e.g. Mid-term tests that week; please request after Friday."
+                              />
+                            </Field>
+                          </ActionDialog>
                         </div>
                       </TD>
                     </TR>

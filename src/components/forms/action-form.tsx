@@ -1,10 +1,11 @@
 "use client"
 
 import * as React from "react"
-import { useActionState, useEffect, useRef } from "react"
+import { useActionState, useEffect, useRef, useState } from "react"
 import { useFormStatus } from "react-dom"
 import { toast } from "sonner"
-import { Loader2 } from "lucide-react"
+import { AlertTriangle, Check, Copy, HelpCircle, KeyRound, Loader2 } from "lucide-react"
+import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog"
 import { Button, type ButtonProps } from "@/components/ui/button"
 import type { ActionState } from "@/lib/action-state"
 
@@ -15,9 +16,12 @@ type Props = {
   /** Clear the fields after a success (a new record form). */
   resetOnSuccess?: boolean
   onSuccess?: (state: NonNullable<ActionState>) => void
-  /** Ask before sending, for things that cannot be undone. */
-  confirm?: string
-  /** Keep the success message on screen (new logins and passwords to copy down). */
+  /**
+   * Ask before sending, in a dialog. A string is the question ("Reverse ₦5,000? This cannot be undone.":
+   * the first sentence is the heading, the rest the detail); the pressed button's words become the confirm button.
+   */
+  confirm?: string | ConfirmSpec
+  /** Show the success message in a dialog with a Copy button (new logins and passwords to hand over). */
   inlineResult?: boolean
 }
 
@@ -45,6 +49,29 @@ function restoreFields(form: HTMLFormElement, data: FormData) {
 }
 
 /** A form wired to a server action: shows the answer as a toast and keeps the button busy while it works. */
+export type ConfirmSpec = { title: string; description?: string; confirmLabel?: string; tone?: "default" | "danger" }
+
+/** Words that mark an action as one to think twice about: the dialog turns red. */
+const DESTRUCTIVE = /\b(revers|cancel|remov|delet|withdraw|deactivat|graduat|declin|stop)/i
+
+function readConfirm(confirm: string | ConfirmSpec, label: string): Required<ConfirmSpec> {
+  if (typeof confirm !== "string") {
+    return {
+      title: confirm.title,
+      description: confirm.description ?? "",
+      confirmLabel: confirm.confirmLabel ?? label,
+      tone: confirm.tone ?? (DESTRUCTIVE.test(`${confirm.title} ${label}`) ? "danger" : "default"),
+    }
+  }
+  const split = confirm.match(/^(.+?\?)\s+(.+)$/)
+  return {
+    title: split ? split[1] : confirm,
+    description: split ? split[2] : "",
+    confirmLabel: label,
+    tone: DESTRUCTIVE.test(`${confirm} ${label}`) ? "danger" : "default",
+  }
+}
+
 export function ActionForm({ action, children, className, resetOnSuccess, onSuccess, confirm, inlineResult }: Props) {
   // A dropped connection makes the action call itself throw, which would
   // otherwise replace the whole page with the error screen. Answer it like
@@ -70,14 +97,19 @@ export function ActionForm({ action, children, className, resetOnSuccess, onSucc
           throw error
         }
       }
-      if (result?.ok) toast.success(result.message)
+      // Login details are shown in their own dialog, not repeated in a toast.
+      if (result?.ok && !inlineResult) toast.success(result.message)
       else if (result) toast.error(result.message)
       submitted.current = form
       return result
     },
-    [action]
+    [action, inlineResult]
   )
   const submitted = useRef<FormData | null>(null)
+  // The confirm dialog: which button asked, and whether the person has said yes.
+  const [asking, setAsking] = useState<Required<ConfirmSpec> | null>(null)
+  const submitter = useRef<HTMLElement | null>(null)
+  const approved = useRef(false)
   const [state, formAction] = useActionState(safeAction, null)
   const formRef = useRef<HTMLFormElement>(null)
   const onSuccessRef = useRef(onSuccess)
@@ -106,18 +138,53 @@ export function ActionForm({ action, children, className, resetOnSuccess, onSucc
       action={formAction}
       className={className}
       onSubmit={(event) => {
-        if (confirm && !window.confirm(confirm)) event.preventDefault()
+        if (!confirm) return
+        if (approved.current) {
+          approved.current = false
+          return
+        }
+        event.preventDefault()
+        const button = (event.nativeEvent as SubmitEvent).submitter as HTMLElement | null
+        submitter.current = button
+        setAsking(readConfirm(confirm, button?.textContent?.trim() || "Confirm"))
       }}
     >
       {children}
-      {inlineResult && state?.ok ? (
-        <div
-          role="status"
-          className="mt-3 select-all whitespace-pre-line rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 font-mono text-sm text-emerald-900"
-        >
-          {state.message}
-        </div>
+      {confirm ? (
+        <Dialog open={asking !== null} onOpenChange={(open) => !open && setAsking(null)}>
+          {asking ? (
+            <DialogContent
+              size="sm"
+              title={asking.title}
+              description={asking.description || undefined}
+              tone={asking.tone === "danger" ? "danger" : "default"}
+              icon={asking.tone === "danger" ? <AlertTriangle /> : <HelpCircle />}
+              footer={
+                <>
+                  <DialogClose asChild>
+                    <Button type="button" variant="outline">
+                      Go back
+                    </Button>
+                  </DialogClose>
+                  <Button
+                    type="button"
+                    variant={asking.tone === "danger" ? "destructive" : "default"}
+                    autoFocus
+                    onClick={() => {
+                      approved.current = true
+                      setAsking(null)
+                      formRef.current?.requestSubmit(submitter.current ?? undefined)
+                    }}
+                  >
+                    {asking.confirmLabel}
+                  </Button>
+                </>
+              }
+            />
+          ) : null}
+        </Dialog>
       ) : null}
+      {inlineResult ? <CredentialsDialog state={state} /> : null}
     </form>
   )
 }
@@ -129,5 +196,59 @@ export function SubmitButton({ children, pendingText, ...props }: ButtonProps & 
       {pending ? <Loader2 className="animate-spin" /> : null}
       {pending ? (pendingText ?? "Saving…") : children}
     </Button>
+  )
+}
+
+/** New login details, shown once in a dialog so they can be copied or written down before closing. */
+function CredentialsDialog({ state }: { state: ActionState }) {
+  const [closedAt, setClosedAt] = useState<number | null>(null)
+  const [copied, setCopied] = useState(false)
+  const open = Boolean(state?.ok && state.at !== closedAt)
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && state) {
+          setClosedAt(state.at)
+          setCopied(false)
+        }
+      }}
+    >
+      {open && state ? (
+        <DialogContent
+          size="sm"
+          tone="success"
+          icon={<KeyRound />}
+          title="Login details"
+          description="Copy these or write them down now; the password is not shown again. It must be changed at first sign-in."
+          footer={
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(state.message)
+                    setCopied(true)
+                  } catch {
+                    toast.error("Could not copy. Select the text and copy it instead.")
+                  }
+                }}
+              >
+                {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy"}
+              </Button>
+              <DialogClose asChild>
+                <Button type="button">Done</Button>
+              </DialogClose>
+            </>
+          }
+        >
+          <pre className="select-all whitespace-pre-wrap break-words rounded-md border border-emerald-200 bg-emerald-50 px-3 py-3 font-mono text-sm text-emerald-900">
+            {state.message}
+          </pre>
+          <p className="mt-3 text-xs text-muted-foreground">Hand them over in person or by a private message, never on a group chat.</p>
+        </DialogContent>
+      ) : null}
+    </Dialog>
   )
 }

@@ -15,6 +15,8 @@ import { Input, Select, Textarea } from "@/components/ui/input"
 import { Field } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table"
+import { ActionDialog } from "@/components/forms/action-dialog"
+import { XCircle } from "lucide-react"
 
 export const metadata: Metadata = { title: "Leave" }
 
@@ -133,14 +135,28 @@ export default async function LeavePage() {
                             <input type="hidden" name="decision" value="approve" />
                             <SubmitButton size="sm">Approve</SubmitButton>
                           </ActionForm>
-                          <ActionForm action={decideLeave} className="flex gap-1">
+                          <ActionDialog
+                            action={decideLeave}
+                            trigger="Decline"
+                            tone="danger"
+                            icon={<XCircle />}
+                            title={`Decline ${l.staff.user.name}'s leave?`}
+                            description={`${LEAVE_LABELS[l.type]}, ${formatDate(l.startsOn)} to ${formatDate(l.endsOn)} (${l.days} working day${l.days === 1 ? "" : "s"}). They will see your reason.`}
+                            submitLabel="Decline leave"
+                          >
                             <input type="hidden" name="leaveId" value={l.id} />
                             <input type="hidden" name="decision" value="decline" />
-                            <Input name="note" placeholder="Reason" className="h-9 w-36" aria-label="Reason to decline" />
-                            <SubmitButton size="sm" variant="outline">
-                              Decline
-                            </SubmitButton>
-                          </ActionForm>
+                            <Field label="Reason" htmlFor={`decline-${l.id}`}>
+                              <Textarea
+                                id={`decline-${l.id}`}
+                                name="note"
+                                rows={3}
+                                maxLength={200}
+                                required
+                                placeholder="e.g. Exams that week; can it move to the following Monday?"
+                              />
+                            </Field>
+                          </ActionDialog>
                         </div>
                       )}
                     </TD>
