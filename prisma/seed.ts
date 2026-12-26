@@ -1221,6 +1221,45 @@ async function seedDemoExtras() {
     console.log("✔ Demo admission applications")
   }
 
+  if ((await prisma.expense.count()) === 0) {
+    const term = await prisma.term.findFirst({ where: { isCurrent: true } })
+    const [bursar, principal, master, nurse] = await Promise.all(
+      ["bursar@gci.demo", "principal@gci.demo", "housemaster@gci.demo", "nurse@gci.demo"].map((email) =>
+        prisma.user.findUniqueOrThrow({ where: { email } })
+      )
+    )
+    const day = (offset: number) =>
+      new Date(new Date(`${new Date(Date.now() + 3_600_000).toISOString().slice(0, 10)}T00:00:00Z`).getTime() + offset * 86_400_000)
+    const rows: [string, string, string, number, "REQUESTED" | "APPROVED" | "PAID" | "REJECTED", string][] = [
+      ["Feeding", "Foodstuff for the dining hall, week 1", "Bodija Market Suppliers", 1_250_000, "PAID", bursar.id],
+      ["Utilities (power, water, diesel)", "Diesel for the generator, 400 litres", "Total Energies, Apata", 480_000, "PAID", bursar.id],
+      ["Repairs and maintenance", "Fix leaking roof in Swanston dormitory", "Adewale Roofing", 220_000, "APPROVED", master.id],
+      ["Hostel supplies", "Six mattresses for Grier House", "Vitafoam Ibadan", 180_000, "REQUESTED", master.id],
+      ["Medical supplies", "Restock sick bay: antimalarials, paracetamol, dressings", "HealthPlus Pharmacy", 95_000, "REQUESTED", nurse.id],
+      ["Events and sports", "Inter-house sports trophies and medals", "Trophy House Lagos", 150_000, "REJECTED", master.id],
+      ["Cleaning and sanitation", "Detergents and disinfectant", "Shoprite Ibadan", 32_000, "PAID", bursar.id],
+    ]
+    await prisma.expense.createMany({
+      data: rows.map(([category, description, payee, naira, status, requestedById], i) => ({
+        number: docNumber("EXP"),
+        category,
+        description,
+        payee,
+        amountKobo: naira * 100,
+        status,
+        termId: term?.id,
+        requestedById,
+        approvedById: status === "REQUESTED" ? null : principal.id,
+        decisionNote: status === "REJECTED" ? "Use last year's trophies; buy medals only." : null,
+        paidById: status === "PAID" ? bursar.id : null,
+        paidOn: status === "PAID" ? day(-i - 1) : null,
+        method: status === "PAID" ? "Bank transfer" : null,
+        createdAt: day(-i - 2),
+      })),
+    })
+    console.log("✔ Demo spending")
+  }
+
   if ((await prisma.attendance.count()) === 0) {
     const first = await prisma.term.findFirst({ where: { name: "FIRST", session: { isCurrent: true } } })
     const marker = await prisma.user.findUnique({ where: { email: "teacher@gci.demo" } })

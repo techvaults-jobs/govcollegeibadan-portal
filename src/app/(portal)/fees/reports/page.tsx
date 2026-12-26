@@ -8,7 +8,7 @@ import { termLabel } from "@/lib/terms"
 import { PageHeader, Stat } from "@/components/layout/page-header"
 import { TermSelect, resolveTerm } from "@/components/fees/term-select"
 import { ExportLink } from "@/components/forms/export-link"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table"
@@ -35,7 +35,7 @@ export default async function CollectionsReportPage({ searchParams }: { searchPa
   const from = schoolDay(params.from) && params.from! <= to ? params.from! : fallbackFrom
   const window = { gte: lagosStart(from), lte: lagosEnd(to) }
 
-  const [daily, byPurpose, byChannel, reversed, classes, categories, discounts, overdue] = await Promise.all([
+  const [daily, byPurpose, byChannel, reversed, classes, categories, discounts, overdue, spent] = await Promise.all([
     prisma.$queryRaw<{ day: string; kobo: bigint; n: number }[]>`
       SELECT to_char((("paidAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Africa/Lagos')::date, 'YYYY-MM-DD') AS day,
              SUM("amountKobo")::bigint AS kobo, COUNT(*)::int AS n
@@ -77,6 +77,11 @@ export default async function CollectionsReportPage({ searchParams }: { searchPa
           _count: true,
         })
       : null,
+    prisma.expense.aggregate({
+      where: { status: "PAID", paidOn: { gte: new Date(`${from}T00:00:00Z`), lte: new Date(`${to}T00:00:00Z`) } },
+      _sum: { amountKobo: true },
+      _count: true,
+    }),
   ])
 
   // Every day in the window, including days nothing came in.
@@ -136,6 +141,40 @@ export default async function CollectionsReportPage({ searchParams }: { searchPa
           tone="gold"
         />
       </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Income and expenditure</CardTitle>
+          <CardDescription>
+            {formatDate(lagosStart(from))} to {formatDate(lagosStart(to))}: everything received against spending marked paid.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">Received</p>
+            <p className="font-heading text-2xl font-bold text-emerald-800">{naira(periodTotal)}</p>
+            <p className="text-xs text-emerald-800">{periodCount} payments</p>
+          </div>
+          <div className="rounded-md border border-maroon/20 bg-maroon-50 p-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-maroon">Paid out</p>
+            <p className="font-heading text-2xl font-bold text-maroon">{naira(spent._sum.amountKobo)}</p>
+            <p className="text-xs text-maroon">
+              {spent._count} items ·{" "}
+              <Link href="/expenses?status=PAID" className="underline underline-offset-2">
+                spending
+              </Link>
+            </p>
+          </div>
+          <div className="rounded-md border p-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Balance</p>
+            <p
+              className={`font-heading text-2xl font-bold ${periodTotal - (spent._sum.amountKobo ?? 0) >= 0 ? "text-navy" : "text-maroon"}`}
+            >
+              {naira(periodTotal - (spent._sum.amountKobo ?? 0))}
+            </p>
+            <p className="text-xs text-muted-foreground">received less paid out</p>
+          </div>
+        </CardContent>
+      </Card>
       {overdue?._count ? (
         <div className="flex flex-col gap-3 rounded-lg border border-maroon/20 bg-maroon/5 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
           <p>

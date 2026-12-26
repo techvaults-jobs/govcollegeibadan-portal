@@ -42,6 +42,11 @@ const CAPABILITIES = {
   "fees.view": ["SUPER_ADMIN", "PRINCIPAL", "BURSAR"],
   "fees.manage": ["SUPER_ADMIN", "BURSAR"],
   "payments.record": ["SUPER_ADMIN", "BURSAR"],
+  /** Ask for money to be spent (department heads). */
+  "expenses.request": ["SUPER_ADMIN", "PRINCIPAL", "BURSAR", "HOUSE_MASTER", "NURSE", "STORE_KEEPER", "LIBRARIAN"],
+  "expenses.approve": ["SUPER_ADMIN", "PRINCIPAL"],
+  /** Record that approved spending was paid out; see every expense. */
+  "expenses.pay": ["SUPER_ADMIN", "BURSAR"],
   /** Undo a payment recorded by mistake. Refunds themselves happen outside the portal. */
   "payments.reverse": ["SUPER_ADMIN", "BURSAR"],
   "hostel.view": ["SUPER_ADMIN", "PRINCIPAL", "HOUSE_MASTER", "BURSAR"],

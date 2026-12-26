@@ -1130,3 +1130,35 @@ model Application {
   @@index([status, level])
   @@index([parentPhone])
 }
+
+enum ExpenseStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  PAID
+}
+
+/// Money going out: requested by a department, approved by the principal
+/// (small petty-cash spends by the bursar approve themselves), paid by the bursar.
+model Expense {
+  id            String        @id @default(cuid())
+  number        String        @unique
+  category      String
+  description   String
+  payee         String
+  amountKobo    Int
+  status        ExpenseStatus @default(REQUESTED)
+  termId        String?
+  requestedById String
+  approvedById  String?
+  decisionNote  String?
+  paidById      String?
+  paidOn        DateTime?     @db.Date
+  method        String?
+  reference     String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([status, createdAt])
+  @@index([termId, category])
+}

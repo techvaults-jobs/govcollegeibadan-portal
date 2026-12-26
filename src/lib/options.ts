@@ -116,3 +116,23 @@ export const APPLICATION_TONE = {
   ENROLLED: "success",
   WITHDRAWN: "muted",
 } as const
+
+export const EXPENSE_CATEGORIES = [
+  "Feeding",
+  "Salaries and allowances",
+  "Utilities (power, water, diesel)",
+  "Repairs and maintenance",
+  "Hostel supplies",
+  "Medical supplies",
+  "Teaching materials",
+  "Library books",
+  "Store stock",
+  "Transport",
+  "Events and sports",
+  "Cleaning and sanitation",
+  "Security",
+  "Other",
+] as const
+export const PAYMENT_METHODS = ["Bank transfer", "Cash", "Cheque", "POS"] as const
+/** Spending the bursar records below this (in kobo) is petty cash and approves itself. */
+export const PETTY_CASH_KOBO = 50_000_00

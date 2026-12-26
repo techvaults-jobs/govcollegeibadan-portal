@@ -1,5 +1,6 @@
 import type { UserRole } from "@prisma/client"
 import {
+  Wallet2,
   UserPlus,
   Award,
   NotebookPen,
@@ -142,6 +143,12 @@ export const NAV: NavSection[] = [
       { href: "/fees/invoices", label: "Invoices", icon: Receipt, roles: ["SUPER_ADMIN", "PRINCIPAL", "BURSAR"] },
       { href: "/fees/payments", label: "Payments", icon: CreditCard, roles: ["SUPER_ADMIN", "PRINCIPAL", "BURSAR"] },
       { href: "/fees/reports", label: "Collections Report", icon: TrendingUp, roles: ["SUPER_ADMIN", "PRINCIPAL", "BURSAR"] },
+      {
+        href: "/expenses",
+        label: "Spending",
+        icon: Wallet2,
+        roles: ["SUPER_ADMIN", "PRINCIPAL", "BURSAR", "HOUSE_MASTER", "NURSE", "STORE_KEEPER", "LIBRARIAN"],
+      },
     ],
   },
   {

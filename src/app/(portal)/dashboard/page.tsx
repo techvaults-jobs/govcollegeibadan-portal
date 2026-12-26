@@ -419,6 +419,7 @@ function QuickLinks({ role }: { role: CurrentUser["role"] }) {
     { href: "/sick-bay", label: "Record a sick bay visit", show: can(role, "health.record") },
     { href: "/exeats", label: "Exeats", show: can(role, "exeat.gate") },
     { href: "/leave", label: "Staff leave", show: can(role, "leave.approve") },
+    { href: "/expenses", label: "Spending", show: can(role, "expenses.request") },
     { href: "/library", label: "Lend a book", show: can(role, "library.manage") },
     { href: "/visitors", label: "Sign a visitor in", show: can(role, "visitors.manage") },
     { href: "/store/orders", label: "Store orders", show: can(role, "store.manage") },
