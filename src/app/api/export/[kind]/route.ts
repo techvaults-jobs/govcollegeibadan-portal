@@ -142,8 +142,15 @@ export async function GET(request: Request, { params }: { params: Promise<{ kind
       return new Response("Not allowed", { status: 403 })
     }
     const [reports, scores] = await Promise.all([
-      prisma.termReport.findMany({ where: { termId: term.id, classArmName: arm.name }, include: { student: true }, orderBy: { position: "asc" } }),
-      prisma.score.findMany({ where: { termId: term.id, student: { classArmId: arm.id }, total: { not: null } }, include: { subject: true } }),
+      prisma.termReport.findMany({
+        where: { termId: term.id, classArmName: arm.name },
+        include: { student: true },
+        orderBy: { position: "asc" },
+      }),
+      prisma.score.findMany({
+        where: { termId: term.id, student: { classArmId: arm.id }, total: { not: null } },
+        include: { subject: true },
+      }),
     ])
     const subjects = [...new Map(scores.map((s) => [s.subjectId, s.subject])).values()].sort((a, b) => a.name.localeCompare(b.name))
     const mark = new Map(scores.map((s) => [`${s.studentId}:${s.subjectId}`, s.total]))

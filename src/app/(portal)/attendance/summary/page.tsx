@@ -35,7 +35,11 @@ export default async function AttendanceSummaryPage({ searchParams }: { searchPa
   const header = (
     <PageHeader
       title="Attendance Summary"
-      description={everyone ? "Which registers are taken, how each class attends, and who needs following up." : "How your classes attend, and who needs following up."}
+      description={
+        everyone
+          ? "Which registers are taken, how each class attends, and who needs following up."
+          : "How your classes attend, and who needs following up."
+      }
     />
   )
   if (arms.length === 0)
@@ -54,7 +58,10 @@ export default async function AttendanceSummaryPage({ searchParams }: { searchPa
 
   const [roll, marksToday, byClass, trend, byStudent] = await Promise.all([
     prisma.student.groupBy({ by: ["classArmId"], where: { status: "ACTIVE", classArmId: { in: armIds } }, _count: true }),
-    prisma.attendance.findMany({ where: { date: day, student: { classArmId: { in: armIds } } }, select: { status: true, student: { select: { classArmId: true } } } }),
+    prisma.attendance.findMany({
+      where: { date: day, student: { classArmId: { in: armIds } } },
+      select: { status: true, student: { select: { classArmId: true } } },
+    }),
     prisma.$queryRaw<Row[]>`
       SELECT s."classArmId", COUNT(*)::int AS total,
              (COUNT(*) FILTER (WHERE a.status IN ('PRESENT', 'LATE')))::int AS present,
@@ -93,7 +100,10 @@ export default async function AttendanceSummaryPage({ searchParams }: { searchPa
     }
   }
   const classRow = new Map(byClass.filter((r) => r.classArmId && allowed.has(r.classArmId)).map((r) => [r.classArmId!, r]))
-  const termTotals = [...classRow.values()].reduce((t, r) => ({ total: t.total + r.total, present: t.present + r.present }), { total: 0, present: 0 })
+  const termTotals = [...classRow.values()].reduce((t, r) => ({ total: t.total + r.total, present: t.present + r.present }), {
+    total: 0,
+    present: 0,
+  })
 
   const perDay = new Map<string, { total: number; present: number }>()
   for (const r of trend) {
@@ -128,10 +138,18 @@ export default async function AttendanceSummaryPage({ searchParams }: { searchPa
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <Stat label={dayText === today ? "Registers taken today" : `Registers taken ${formatDate(day)}`} value={`${takenCount} of ${arms.length}`} tone="gold" />
+        <Stat
+          label={dayText === today ? "Registers taken today" : `Registers taken ${formatDate(day)}`}
+          value={`${takenCount} of ${arms.length}`}
+          tone="gold"
+        />
         <Stat label="Present" value={presentToday} hint={dayText === today ? "today, including late" : formatDate(day)} tone="green" />
         <Stat label="Absent" value={absentToday} hint={dayText === today ? "today" : formatDate(day)} tone="maroon" />
-        <Stat label={`Attendance, ${termLabel(term)}`} value={`${pct(termTotals.present, termTotals.total)}%`} hint={`${perDay.size} days marked`} />
+        <Stat
+          label={`Attendance, ${termLabel(term)}`}
+          value={`${pct(termTotals.present, termTotals.total)}%`}
+          hint={`${perDay.size} days marked`}
+        />
       </div>
 
       <Card>
@@ -182,7 +200,8 @@ export default async function AttendanceSummaryPage({ searchParams }: { searchPa
           <CardHeader>
             <CardTitle>Students to follow up</CardTitle>
             <CardDescription>
-              Present on fewer than {Math.round(FOLLOW_UP_BELOW * 100)}% of marked days this term (at least 3 days marked). Late counts as present.
+              Present on fewer than {Math.round(FOLLOW_UP_BELOW * 100)}% of marked days this term (at least 3 days marked). Late counts as
+              present.
             </CardDescription>
           </CardHeader>
           <Table>
@@ -196,7 +215,9 @@ export default async function AttendanceSummaryPage({ searchParams }: { searchPa
               </TR>
             </THead>
             <TBody>
-              {followUp.length === 0 ? <EmptyRow colSpan={5}>No one is below {Math.round(FOLLOW_UP_BELOW * 100)}%. Good attendance all round.</EmptyRow> : null}
+              {followUp.length === 0 ? (
+                <EmptyRow colSpan={5}>No one is below {Math.round(FOLLOW_UP_BELOW * 100)}%. Good attendance all round.</EmptyRow>
+              ) : null}
               {followUp.map((f) => (
                 <TR key={f.student.id}>
                   <TD>

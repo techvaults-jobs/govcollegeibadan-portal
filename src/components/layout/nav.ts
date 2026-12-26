@@ -1,5 +1,6 @@
 import type { UserRole } from "@prisma/client"
 import {
+  CalendarDays,
   Send,
   TrendingUp,
   BarChart3,
@@ -55,6 +56,12 @@ export const NAV: NavSection[] = [
         href: "/announcements",
         label: "Announcements",
         icon: Megaphone,
+        roles: ["SUPER_ADMIN", "PRINCIPAL", "BURSAR", "TEACHER", "HOUSE_MASTER", "STORE_KEEPER", "BUTTERY_OPERATOR", "PARENT", "STUDENT"],
+      },
+      {
+        href: "/calendar",
+        label: "Calendar",
+        icon: CalendarDays,
         roles: ["SUPER_ADMIN", "PRINCIPAL", "BURSAR", "TEACHER", "HOUSE_MASTER", "STORE_KEEPER", "BUTTERY_OPERATOR", "PARENT", "STUDENT"],
       },
       { href: "/messages", label: "Messages", icon: Send, roles: ["SUPER_ADMIN", "PRINCIPAL", "BURSAR", "TEACHER"] },
@@ -167,6 +174,7 @@ const SHORT_LABELS: Record<string, string> = {
   "/my/hostel": "Hostel",
   "/my/timetable": "Timetable",
   "/announcements": "News",
+  "/calendar": "Calendar",
 }
 
 export function mobileTabsFor(role: UserRole): NavItem[] {

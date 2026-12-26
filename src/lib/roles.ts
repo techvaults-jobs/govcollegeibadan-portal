@@ -43,6 +43,7 @@ const CAPABILITIES = {
   "buttery.sell": ["SUPER_ADMIN", "BUTTERY_OPERATOR"],
   "buttery.manage": ["SUPER_ADMIN", "BURSAR"],
   "announcements.manage": ["SUPER_ADMIN", "PRINCIPAL"],
+  "calendar.manage": ["SUPER_ADMIN", "PRINCIPAL"],
   /** Message families. Teachers may message only the families of their form classes. */
   "messages.send": ["SUPER_ADMIN", "PRINCIPAL", "BURSAR", "TEACHER"],
   "audit.view": ["SUPER_ADMIN", "PRINCIPAL"],

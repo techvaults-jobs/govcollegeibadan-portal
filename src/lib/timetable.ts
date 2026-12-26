@@ -37,7 +37,8 @@ export async function saveClassTimetable(classArmId: string, entries: SlotInput[
     const offering = new Map(offerings.map((o) => [o.id, o]))
     const period = new Map(periods.map((p) => [p.id, p]))
     for (const entry of entries) {
-      if (!offering.has(entry.classSubjectId)) throw new UserError("A subject on the timetable is not taken by this class. Refresh and try again.")
+      if (!offering.has(entry.classSubjectId))
+        throw new UserError("A subject on the timetable is not taken by this class. Refresh and try again.")
       const p = period.get(entry.periodId)
       if (!p) throw new UserError("A period no longer exists. Refresh and try again.")
       if (p.isBreak) throw new UserError(`${p.name} is a break; lessons cannot go there.`)

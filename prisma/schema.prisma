@@ -824,3 +824,41 @@ model Message {
 
   @@index([createdAt])
 }
+
+/// A passport photo for a student or member of staff, resized in the browser
+/// to a small JPEG (a few tens of KB) and kept here so no file storage is needed.
+model Photo {
+  id        String   @id @default(cuid())
+  ownerType String // STUDENT or STAFF
+  ownerId   String
+  mime      String   @default("image/jpeg")
+  data      Bytes
+  updatedAt DateTime @updatedAt
+
+  @@unique([ownerType, ownerId])
+}
+
+enum EventCategory {
+  ACADEMIC
+  EXAM
+  HOLIDAY
+  MEETING
+  SPORTS
+  OTHER
+}
+
+/// A date on the school calendar. Term dates are shown alongside these
+/// automatically, so they are not entered twice.
+model SchoolEvent {
+  id          String               @id @default(cuid())
+  title       String
+  description String?
+  category    EventCategory        @default(OTHER)
+  startsOn    DateTime             @db.Date
+  endsOn      DateTime?            @db.Date
+  audience    AnnouncementAudience @default(EVERYONE)
+  createdById String
+  createdAt   DateTime             @default(now())
+
+  @@index([startsOn])
+}

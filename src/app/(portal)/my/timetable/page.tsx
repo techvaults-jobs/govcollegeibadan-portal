@@ -18,7 +18,13 @@ export default async function MyTimetablePage() {
     listPeriods(),
   ])
   const today = lagosWeekday()
-  const header = <PageHeader title="Timetable" description="The weekly lessons for each class, with the teacher for every subject." actions={<PrintButton>Print</PrintButton>} />
+  const header = (
+    <PageHeader
+      title="Timetable"
+      description="The weekly lessons for each class, with the teacher for every subject."
+      actions={<PrintButton>Print</PrintButton>}
+    />
+  )
   if (children.length === 0 || periods.length === 0)
     return (
       <div className="space-y-6">
@@ -36,7 +42,10 @@ export default async function MyTimetablePage() {
           const lessons: LessonMap = new Map(
             slots.map((s) => [
               `${s.day}:${s.periodId}`,
-              { title: s.classSubject.subject.name, detail: [s.classSubject.teacher?.user.name, s.room].filter(Boolean).join(" · ") || undefined },
+              {
+                title: s.classSubject.subject.name,
+                detail: [s.classSubject.teacher?.user.name, s.room].filter(Boolean).join(" · ") || undefined,
+              },
             ])
           )
           return (

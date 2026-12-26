@@ -122,8 +122,8 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
             <CardHeader>
               <CardTitle>End of session</CardTitle>
               <CardDescription>
-                {nextLevel ? "Move every active student up to the next class." : "Graduate every active student in this class."} Students whose
-                third-term report says &ldquo;to repeat&rdquo; stay in {arm.name}.
+                {nextLevel ? "Move every active student up to the next class." : "Graduate every active student in this class."} Students
+                whose third-term report says &ldquo;to repeat&rdquo; stay in {arm.name}.
               </CardDescription>
             </CardHeader>
             <CardContent>

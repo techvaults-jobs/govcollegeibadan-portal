@@ -129,10 +129,14 @@ export default async function ReceiptPage({ params }: { params: Promise<{ refere
           <CardContent>
             <p className="mb-3 text-sm text-muted-foreground">
               For a transfer that bounced, a payment keyed twice or against the wrong student. It is taken off the{" "}
-              {payment.purpose === "INVOICE" ? "invoice" : payment.purpose === "STORE_ORDER" ? "order" : "buttery card"}, the family is told,
-              and it stays in the records marked reversed. Any refund is made outside the portal.
+              {payment.purpose === "INVOICE" ? "invoice" : payment.purpose === "STORE_ORDER" ? "order" : "buttery card"}, the family is
+              told, and it stays in the records marked reversed. Any refund is made outside the portal.
             </p>
-            <ActionForm action={reversePaymentAction} confirm={`Reverse ${naira(payment.amountKobo)}? This cannot be undone.`} className="flex flex-col gap-3">
+            <ActionForm
+              action={reversePaymentAction}
+              confirm={`Reverse ${naira(payment.amountKobo)}? This cannot be undone.`}
+              className="flex flex-col gap-3"
+            >
               <input type="hidden" name="paymentId" value={payment.id} />
               <Field label="Reason" htmlFor="reason">
                 <Input id="reason" name="reason" placeholder="e.g. Transfer bounced" required minLength={5} />

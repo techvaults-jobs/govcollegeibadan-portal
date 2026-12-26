@@ -1,5 +1,8 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { photoUrl, photoVersions } from "@/lib/photos"
+import { PhotoUpload } from "@/components/forms/photo-upload"
+import { Avatar } from "@/components/ui/avatar"
 import { notFound } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
@@ -45,6 +48,8 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         }),
       ])
     : [[], []]
+  const photos = await photoVersions("STUDENT", [student.id])
+  const photo = photos.has(student.id) ? photoUrl("STUDENT", student.id, photos.get(student.id)!) : null
   const marked = (status: string) => attendance.find((a) => a.status === status)?._count ?? 0
   const daysMarked = attendance.reduce((sum, a) => sum + a._count, 0)
   const [classes, houses] = manage
@@ -159,6 +164,23 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
           </Card>
         </div>
         <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Photo</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {manage ? (
+                <PhotoUpload
+                  type="student"
+                  ownerId={student.id}
+                  current={photo}
+                  initials={`${student.firstName[0]}${student.lastName[0]}`}
+                />
+              ) : (
+                <Avatar src={photo} initials={`${student.firstName[0]}${student.lastName[0]}`} className="h-28 w-[5.6rem] text-2xl" />
+              )}
+            </CardContent>
+          </Card>
           {term ? (
             <Card>
               <CardHeader>

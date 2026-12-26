@@ -85,7 +85,10 @@ export default async function InvoicesPage({
         <UrlSelect
           name="status"
           placeholder="Any status"
-          options={["UNPAID", "PART_PAID", "OVERDUE", "PAID", "CANCELLED"].map((s) => ({ value: s, label: s.replace("_", " ").toLowerCase() }))}
+          options={["UNPAID", "PART_PAID", "OVERDUE", "PAID", "CANCELLED"].map((s) => ({
+            value: s,
+            label: s.replace("_", " ").toLowerCase(),
+          }))}
         />
       </div>
       <Card>
@@ -123,9 +126,7 @@ export default async function InvoicesPage({
                   {inv.dueDate ? formatDate(inv.dueDate) : "—"}
                   {inv.dueNote ? <span className="block text-xs font-normal text-muted-foreground">Plan</span> : null}
                 </TD>
-                <TD>
-                  {isOverdue(inv) ? <Badge variant="danger">Overdue</Badge> : <StatusBadge status={inv.status} />}
-                </TD>
+                <TD>{isOverdue(inv) ? <Badge variant="danger">Overdue</Badge> : <StatusBadge status={inv.status} />}</TD>
               </TR>
             ))}
           </TBody>

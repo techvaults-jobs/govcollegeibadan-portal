@@ -68,7 +68,12 @@ export async function compileClassReports(termId: string, classArmId: string) {
   }
 
   const term = await prisma.term.findUniqueOrThrow({ where: { id: termId } })
-  if (term.name === "THIRD") await compileCumulative(term, classArm.level, ranked.map((r) => r.studentId))
+  if (term.name === "THIRD")
+    await compileCumulative(
+      term,
+      classArm.level,
+      ranked.map((r) => r.studentId)
+    )
   return { compiled: ranked.length, withoutScores: students.length - ranked.length }
 }
 

@@ -33,7 +33,11 @@ export async function notifyFamilies(studentIds: string[], notice: Notice, db: D
 }
 
 /** Each student's family gets its own notice naming the child, in one write for a whole class or school. */
-export async function notifyEachFamily(studentIds: string[], build: (student: { id: string; firstName: string }) => Notice, db: Db = prisma) {
+export async function notifyEachFamily(
+  studentIds: string[],
+  build: (student: { id: string; firstName: string }) => Notice,
+  db: Db = prisma
+) {
   if (studentIds.length === 0) return 0
   const students = await db.student.findMany({
     where: { id: { in: studentIds } },

@@ -8,6 +8,8 @@ import { fullName } from "@/lib/utils"
 import { PageHeader, EmptyState } from "@/components/layout/page-header"
 import { UrlSelect } from "@/components/forms/url-filters"
 import { PrintButton } from "@/components/forms/print-button"
+import { Avatar } from "@/components/ui/avatar"
+import { photoUrl, photoVersions } from "@/lib/photos"
 
 export const metadata: Metadata = { title: "ID Cards" }
 
@@ -23,10 +25,18 @@ export default async function IdCardsPage({ searchParams }: { searchParams: Prom
   const students = where
     ? await prisma.student.findMany({
         where,
-        include: { classArm: true, house: true, guardians: { where: { isPrimary: true }, include: { parent: { include: { user: true } } } } },
+        include: {
+          classArm: true,
+          house: true,
+          guardians: { where: { isPrimary: true }, include: { parent: { include: { user: true } } } },
+        },
         orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
       })
     : []
+  const photos = await photoVersions(
+    "STUDENT",
+    students.map((s) => s.id)
+  )
   const session = term ? (await prisma.academicSession.findUnique({ where: { id: term.sessionId } }))?.name : null
 
   return (
@@ -65,10 +75,18 @@ export default async function IdCardsPage({ searchParams }: { searchParams: Prom
                 </header>
                 <div className="h-[1.2mm]" style={{ backgroundColor: s.house?.colour ?? "#BF9543" }} />
                 <div className="flex flex-1 gap-3 px-3 py-2">
-                  <div className="flex h-[26mm] w-[21mm] shrink-0 items-center justify-center rounded border-2 border-dashed border-navy/20 bg-navy-50 font-heading text-xl font-bold text-navy/50">
-                    {s.firstName[0]}
-                    {s.lastName[0]}
-                  </div>
+                  {photos.has(s.id) ? (
+                    <Avatar
+                      src={photoUrl("STUDENT", s.id, photos.get(s.id)!)}
+                      initials=""
+                      className="h-[26mm] w-[21mm] rounded border-navy/20"
+                    />
+                  ) : (
+                    <div className="flex h-[26mm] w-[21mm] shrink-0 items-center justify-center rounded border-2 border-dashed border-navy/20 bg-navy-50 font-heading text-xl font-bold text-navy/50">
+                      {s.firstName[0]}
+                      {s.lastName[0]}
+                    </div>
+                  )}
                   <dl className="min-w-0 flex-1 space-y-0.5 text-[8px] leading-tight">
                     <p className="truncate font-heading text-[12px] font-bold uppercase text-navy">{fullName(s)}</p>
                     <Row label="Adm. no." value={s.admissionNo} mono />

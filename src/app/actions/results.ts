@@ -106,7 +106,10 @@ export async function compileReports(_: ActionState, form: FormData): Promise<Ac
 export async function saveReportComments(_: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const user = await assertCapability("results.compile")
-    const report = await prisma.termReport.findUniqueOrThrow({ where: { id: String(form.get("reportId")) }, include: { student: true, term: true } })
+    const report = await prisma.termReport.findUniqueOrThrow({
+      where: { id: String(form.get("reportId")) },
+      include: { student: true, term: true },
+    })
     if (!report.student.classArmId) throw new ActionError("The student has no class.")
     await assertFormTeacher(user, report.student.classArmId)
 

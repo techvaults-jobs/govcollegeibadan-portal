@@ -95,7 +95,11 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                       <span className="inline-flex items-center gap-1">
                         {line.amountKobo < 0 ? `− ${naira(-line.amountKobo)}` : naira(line.amountKobo)}
                         {canAdjust && line.addedById ? (
-                          <ActionForm action={deleteInvoiceAdjustment} confirm={`Remove "${line.description}" from this invoice?`} className="no-print">
+                          <ActionForm
+                            action={deleteInvoiceAdjustment}
+                            confirm={`Remove "${line.description}" from this invoice?`}
+                            className="no-print"
+                          >
                             <input type="hidden" name="lineId" value={line.id} />
                             <button className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive" aria-label="Remove">
                               <X className="h-3.5 w-3.5" />
@@ -226,7 +230,12 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                     <Input id="dueDate" name="dueDate" type="date" defaultValue={invoice.dueDate?.toISOString().slice(0, 10)} />
                   </Field>
                   <Field label="Agreement" htmlFor="dueNote">
-                    <Input id="dueNote" name="dueNote" placeholder="e.g. Two instalments agreed with Mrs Ojo" defaultValue={invoice.dueNote ?? ""} />
+                    <Input
+                      id="dueNote"
+                      name="dueNote"
+                      placeholder="e.g. Two instalments agreed with Mrs Ojo"
+                      defaultValue={invoice.dueNote ?? ""}
+                    />
                   </Field>
                   <SubmitButton variant="outline">Set due date</SubmitButton>
                 </ActionForm>
@@ -257,7 +266,11 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                     </Select>
                   </Field>
                   <Field label="Against" htmlFor="category" hint="A discount reduces what is owed for this item.">
-                    <Select id="category" name="category" defaultValue={billedCategories.includes("TUITION") ? "TUITION" : (billedCategories[0] ?? "OTHER")}>
+                    <Select
+                      id="category"
+                      name="category"
+                      defaultValue={billedCategories.includes("TUITION") ? "TUITION" : (billedCategories[0] ?? "OTHER")}
+                    >
                       {feeCategoryOptions.map((o) => (
                         <option key={o.value} value={o.value}>
                           {o.label}

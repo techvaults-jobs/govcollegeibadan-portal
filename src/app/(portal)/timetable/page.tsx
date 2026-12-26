@@ -71,7 +71,9 @@ export default async function TimetablePage({ searchParams }: { searchParams: Pr
 
       {periods.length === 0 ? (
         <EmptyState title="No bell schedule yet">
-          {manage ? "Add the school's periods and breaks below, then build each class's week." : "The principal has not set the periods yet."}
+          {manage
+            ? "Add the school's periods and breaks below, then build each class's week."
+            : "The principal has not set the periods yet."}
         </EmptyState>
       ) : arm ? (
         params.edit && manage ? (
@@ -86,7 +88,9 @@ export default async function TimetablePage({ searchParams }: { searchParams: Pr
               periods={periods}
               today={today}
               lessons={
-                new Map(mine.map((s) => [`${s.day}:${s.periodId}`, { title: s.classSubject.subject.name, detail: s.classArm.name }])) as LessonMap
+                new Map(
+                  mine.map((s) => [`${s.day}:${s.periodId}`, { title: s.classSubject.subject.name, detail: s.classArm.name }])
+                ) as LessonMap
               }
             />
           </CardContent>
@@ -100,7 +104,15 @@ export default async function TimetablePage({ searchParams }: { searchParams: Pr
   )
 }
 
-async function ClassWeek({ armId, periods, today }: { armId: string; periods: Awaited<ReturnType<typeof listPeriods>>; today: ReturnType<typeof lagosWeekday> }) {
+async function ClassWeek({
+  armId,
+  periods,
+  today,
+}: {
+  armId: string
+  periods: Awaited<ReturnType<typeof listPeriods>>
+  today: ReturnType<typeof lagosWeekday>
+}) {
   const slots = await classSlots(armId)
   if (slots.length === 0) return <EmptyState title="Nothing timetabled for this class yet" />
   const lessons: LessonMap = new Map(
@@ -182,7 +194,15 @@ async function Editor({ armId, armName, periods }: { armId: string; armName: str
   )
 }
 
-async function Coverage({ arms, lessonsPerWeek, manage }: { arms: { id: string; name: string }[]; lessonsPerWeek: number; manage: boolean }) {
+async function Coverage({
+  arms,
+  lessonsPerWeek,
+  manage,
+}: {
+  arms: { id: string; name: string }[]
+  lessonsPerWeek: number
+  manage: boolean
+}) {
   const counts = await prisma.timetableSlot.groupBy({ by: ["classArmId"], _count: true })
   const count = new Map(counts.map((c) => [c.classArmId, c._count]))
   const done = arms.filter((a) => (count.get(a.id) ?? 0) > 0).length
@@ -212,7 +232,10 @@ async function Coverage({ arms, lessonsPerWeek, manage }: { arms: { id: string; 
                   <TD className="text-right">{n}</TD>
                   <TD className="text-right text-muted-foreground">{Math.max(0, lessonsPerWeek - n)}</TD>
                   <TD className="text-right">
-                    <Link href={`/timetable?class=${a.id}${manage && n === 0 ? "&edit=1" : ""}`} className="text-sm font-semibold text-secondary hover:underline">
+                    <Link
+                      href={`/timetable?class=${a.id}${manage && n === 0 ? "&edit=1" : ""}`}
+                      className="text-sm font-semibold text-secondary hover:underline"
+                    >
                       {n ? "View" : manage ? "Build" : "View"}
                     </Link>
                   </TD>
@@ -241,10 +264,15 @@ function BellSchedule({ periods }: { periods: Awaited<ReturnType<typeof listPeri
               <span className="w-28 shrink-0 tabular-nums text-muted-foreground">
                 {p.startsAt}–{p.endsAt}
               </span>
-              <span className={p.isBreak ? "flex-1 font-semibold uppercase tracking-wide text-muted-foreground" : "flex-1 font-medium"}>{p.name}</span>
+              <span className={p.isBreak ? "flex-1 font-semibold uppercase tracking-wide text-muted-foreground" : "flex-1 font-medium"}>
+                {p.name}
+              </span>
               <ActionForm action={deletePeriod} confirm={`Remove ${p.name} from the bell schedule?`}>
                 <input type="hidden" name="id" value={p.id} />
-                <button className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-destructive" aria-label={`Remove ${p.name}`}>
+                <button
+                  className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                  aria-label={`Remove ${p.name}`}
+                >
                   <Trash2 className="h-4 w-4" />
                 </button>
               </ActionForm>

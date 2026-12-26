@@ -66,7 +66,9 @@ export default async function ReportCardPage({ params }: { params: Promise<{ stu
                   <Field
                     label="Promotion"
                     htmlFor="promotion"
-                    hint={data.report.cumulativeAverage != null ? `Cumulative average ${data.report.cumulativeAverage.toFixed(1)}%` : undefined}
+                    hint={
+                      data.report.cumulativeAverage != null ? `Cumulative average ${data.report.cumulativeAverage.toFixed(1)}%` : undefined
+                    }
                   >
                     <Select id="promotion" name="promotion" defaultValue={data.report.promotion ?? ""}>
                       <option value="">Not decided</option>

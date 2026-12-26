@@ -54,7 +54,10 @@ export function ReportCard({ data }: { data: ReportCardData }) {
         {cumulative && report.cumulativeAverage != null ? (
           <>
             <Info label="Cumulative average" value={`${report.cumulativeAverage.toFixed(2)}%`} />
-            <Info label="Annual position" value={report.annualPosition ? `${ordinal(report.annualPosition)} of ${report.classSize}` : "—"} />
+            <Info
+              label="Annual position"
+              value={report.annualPosition ? `${ordinal(report.annualPosition)} of ${report.classSize}` : "—"}
+            />
           </>
         ) : null}
       </section>

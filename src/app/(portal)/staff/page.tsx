@@ -11,18 +11,33 @@ import { Input, Select } from "@/components/ui/input"
 import { Field } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/table"
+import { Avatar } from "@/components/ui/avatar"
+import { PhotoUpload } from "@/components/forms/photo-upload"
+import { photoUrl, photoVersions } from "@/lib/photos"
 
 export const metadata: Metadata = { title: "Staff & Logins" }
 
 const ROLES = ["TEACHER", "PRINCIPAL", "BURSAR", "HOUSE_MASTER", "STORE_KEEPER", "BUTTERY_OPERATOR", "SUPER_ADMIN"] as const
 
-export default async function StaffPage() {
+export default async function StaffPage({ searchParams }: { searchParams: Promise<{ photo?: string }> }) {
   const me = await requireCapability("staff.manage")
+  const { photo } = await searchParams
   const staff = await prisma.user.findMany({
     where: { role: { notIn: ["PARENT", "STUDENT"] } },
     include: { staff: true },
     orderBy: [{ isActive: "desc" }, { role: "asc" }, { name: "asc" }],
   })
+  const photos = await photoVersions(
+    "STAFF",
+    staff.flatMap((u) => (u.staff ? [u.staff.id] : []))
+  )
+  const initials = (name: string) =>
+    name
+      .split(" ")
+      .map((w) => w[0])
+      .slice(0, 2)
+      .join("")
+  const editing = staff.find((u) => u.staff?.id === photo)
   return (
     <div className="space-y-6">
       <PageHeader title="Staff & Logins" description="Everyone who works in the portal and what their role lets them do." />
@@ -41,12 +56,25 @@ export default async function StaffPage() {
               {staff.map((u) => (
                 <TR key={u.id} className={u.isActive ? "" : "opacity-50"}>
                   <TD>
-                    <p className="font-medium">
-                      {u.staff?.title} {u.name}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {u.email} {u.staff ? `· ${u.staff.staffNo}` : ""} {u.staff?.designation ? `· ${u.staff.designation}` : ""}
-                    </p>
+                    <div className="flex items-center gap-3">
+                      {u.staff ? (
+                        <a href={`/staff?photo=${u.staff.id}`} title="Photo" className="shrink-0">
+                          <Avatar
+                            src={photos.has(u.staff.id) ? photoUrl("STAFF", u.staff.id, photos.get(u.staff.id)!) : null}
+                            initials={initials(u.name)}
+                            className="h-11 w-9 text-xs"
+                          />
+                        </a>
+                      ) : null}
+                      <div className="min-w-0">
+                        <p className="font-medium">
+                          {u.staff?.title} {u.name}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {u.email} {u.staff ? `· ${u.staff.staffNo}` : ""} {u.staff?.designation ? `· ${u.staff.designation}` : ""}
+                        </p>
+                      </div>
+                    </div>
                   </TD>
                   <TD>
                     <Badge variant={u.role === "SUPER_ADMIN" || u.role === "PRINCIPAL" ? "maroon" : "default"}>{ROLE_LABELS[u.role]}</Badge>
@@ -76,47 +104,64 @@ export default async function StaffPage() {
             </TBody>
           </Table>
         </Card>
-        <Card className="h-fit">
-          <CardHeader>
-            <CardTitle>New staff login</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ActionForm action={createStaff} resetOnSuccess inlineResult className="flex flex-col gap-3">
-              <div className="grid grid-cols-[80px_1fr] gap-2">
-                <Field label="Title" htmlFor="title">
-                  <Input id="title" name="title" placeholder="Mr" />
+        <div className="space-y-6">
+          {editing?.staff ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Photo · {editing.name}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <PhotoUpload
+                  type="staff"
+                  ownerId={editing.staff.id}
+                  initials={initials(editing.name)}
+                  current={photos.has(editing.staff.id) ? photoUrl("STAFF", editing.staff.id, photos.get(editing.staff.id)!) : null}
+                />
+              </CardContent>
+            </Card>
+          ) : null}
+          <Card className="h-fit">
+            <CardHeader>
+              <CardTitle>New staff login</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ActionForm action={createStaff} resetOnSuccess inlineResult className="flex flex-col gap-3">
+                <div className="grid grid-cols-[80px_1fr] gap-2">
+                  <Field label="Title" htmlFor="title">
+                    <Input id="title" name="title" placeholder="Mr" />
+                  </Field>
+                  <Field label="Full name" htmlFor="name">
+                    <Input id="name" name="name" required />
+                  </Field>
+                </div>
+                <Field label="Email" htmlFor="email">
+                  <Input id="email" name="email" type="email" required />
                 </Field>
-                <Field label="Full name" htmlFor="name">
-                  <Input id="name" name="name" required />
+                <Field label="Role" htmlFor="role">
+                  <Select id="role" name="role" defaultValue="TEACHER">
+                    {ROLES.filter((r) => r !== "SUPER_ADMIN" || me.role === "SUPER_ADMIN").map((r) => (
+                      <option key={r} value={r}>
+                        {ROLE_LABELS[r]}
+                      </option>
+                    ))}
+                  </Select>
                 </Field>
-              </div>
-              <Field label="Email" htmlFor="email">
-                <Input id="email" name="email" type="email" required />
-              </Field>
-              <Field label="Role" htmlFor="role">
-                <Select id="role" name="role" defaultValue="TEACHER">
-                  {ROLES.filter((r) => r !== "SUPER_ADMIN" || me.role === "SUPER_ADMIN").map((r) => (
-                    <option key={r} value={r}>
-                      {ROLE_LABELS[r]}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Designation" htmlFor="designation">
-                <Input id="designation" name="designation" placeholder="Chemistry Teacher" />
-              </Field>
-              <div className="grid grid-cols-2 gap-2">
-                <Field label="Phone" htmlFor="phone">
-                  <Input id="phone" name="phone" inputMode="tel" />
+                <Field label="Designation" htmlFor="designation">
+                  <Input id="designation" name="designation" placeholder="Chemistry Teacher" />
                 </Field>
-                <Field label="Staff no." htmlFor="staffNo">
-                  <Input id="staffNo" name="staffNo" placeholder="Auto" />
-                </Field>
-              </div>
-              <SubmitButton>Create login</SubmitButton>
-            </ActionForm>
-          </CardContent>
-        </Card>
+                <div className="grid grid-cols-2 gap-2">
+                  <Field label="Phone" htmlFor="phone">
+                    <Input id="phone" name="phone" inputMode="tel" />
+                  </Field>
+                  <Field label="Staff no." htmlFor="staffNo">
+                    <Input id="staffNo" name="staffNo" placeholder="Auto" />
+                  </Field>
+                </div>
+                <SubmitButton>Create login</SubmitButton>
+              </ActionForm>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   )

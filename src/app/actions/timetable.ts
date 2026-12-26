@@ -34,7 +34,13 @@ export async function savePeriod(_: ActionState, form: FormData): Promise<Action
     const period = id
       ? await prisma.period.update({ where: { id }, data: { ...data, isBreak } })
       : await prisma.period.create({ data: { ...data, isBreak } })
-    await writeAudit({ userId: user.id, action: id ? "UPDATE" : "CREATE", entityType: "Period", entityId: period.id, detail: { ...data, isBreak } })
+    await writeAudit({
+      userId: user.id,
+      action: id ? "UPDATE" : "CREATE",
+      entityType: "Period",
+      entityId: period.id,
+      detail: { ...data, isBreak },
+    })
     revalidatePath("/timetable")
     return ok(`${period.name} (${period.startsAt}–${period.endsAt}) saved.`)
   })

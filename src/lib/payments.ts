@@ -47,7 +47,10 @@ async function applyPayment(tx: Tx, payment: Payment) {
       [invoice.studentId],
       {
         title: `Payment received: ${naira(payment.amountKobo)}`,
-        message: balance > 0 ? `School fees payment received. ${naira(balance)} is still owed on the invoice.` : "School fees payment received. The invoice is fully paid.",
+        message:
+          balance > 0
+            ? `School fees payment received. ${naira(balance)} is still owed on the invoice.`
+            : "School fees payment received. The invoice is fully paid.",
         actionUrl: `/receipts/${payment.reference}`,
       },
       tx
@@ -260,7 +263,8 @@ export async function reversePayment(input: { paymentId: string; reason: string;
       // A second payment for the same order (paid twice) still covers it.
       const stillPaid = await tx.payment.count({ where: { orderId: order.id, status: "SUCCESS" } })
       if (stillPaid === 0) {
-        if (order.status === "COLLECTED") throw new UserError("This order was already handed over. Recover the items first, then cancel the order.")
+        if (order.status === "COLLECTED")
+          throw new UserError("This order was already handed over. Recover the items first, then cancel the order.")
         const reopened = await tx.storeOrder.updateMany({
           where: { id: order.id, status: { in: ["PAID", "READY"] } },
           data: { status: "PENDING_PAYMENT" },
@@ -280,7 +284,9 @@ export async function reversePayment(input: { paymentId: string; reason: string;
       })
       const wallet = await tx.wallet.findUniqueOrThrow({ where: { id: p.walletId } })
       if (taken.count === 0)
-        throw new UserError(`The card has only ${naira(wallet.balanceKobo)} left; the rest of this top-up was already spent. Use a balance correction instead.`)
+        throw new UserError(
+          `The card has only ${naira(wallet.balanceKobo)} left; the rest of this top-up was already spent. Use a balance correction instead.`
+        )
       await tx.walletTransaction.create({
         data: {
           walletId: wallet.id,

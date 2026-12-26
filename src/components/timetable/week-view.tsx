@@ -25,7 +25,10 @@ export function WeekView({ periods, lessons, today }: Props) {
               {WEEKDAYS.map((d) => (
                 <th
                   key={d}
-                  className={cn("px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-navy", d === today && "bg-gold-50 text-gold-700")}
+                  className={cn(
+                    "px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-navy",
+                    d === today && "bg-gold-50 text-gold-700"
+                  )}
                 >
                   {WEEKDAY_LABELS[d]}
                   {d === today ? " · Today" : ""}

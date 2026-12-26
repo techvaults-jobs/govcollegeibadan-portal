@@ -194,7 +194,13 @@ export async function setInvoiceDueDate(_: ActionState, form: FormData): Promise
         message: `The balance on invoice ${invoice.number} is now due by ${formatDate(dueDate)}. ${note}.`,
         actionUrl: "/my/fees",
       })
-    await writeAudit({ userId: user.id, action: "UPDATE", entityType: "Invoice", entityId: invoice.number, detail: { dueDate, dueNote: note } })
+    await writeAudit({
+      userId: user.id,
+      action: "UPDATE",
+      entityType: "Invoice",
+      entityId: invoice.number,
+      detail: { dueDate, dueNote: note },
+    })
     revalidatePath(`/fees/invoices/${invoice.id}`)
     return ok(reset ? "Back to the term's due date." : `Due date set to ${formatDate(dueDate)}.`)
   })

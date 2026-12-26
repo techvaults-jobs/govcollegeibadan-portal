@@ -38,7 +38,11 @@ export function ActionForm({ action, children, className, resetOnSuccess, onSucc
       } catch (error) {
         const offline = typeof navigator !== "undefined" && !navigator.onLine
         if (offline || (error instanceof TypeError && /fetch|network/i.test(error.message))) {
-          result = { ok: false, message: "You appear to be offline. Nothing was saved; check your connection and try again.", at: Date.now() }
+          result = {
+            ok: false,
+            message: "You appear to be offline. Nothing was saved; check your connection and try again.",
+            at: Date.now(),
+          }
         } else {
           throw error
         }

@@ -14,7 +14,7 @@
  *
  * Run: npm run db:seed   ·   npm run db:seed-demo
  */
-import { PrismaClient, type ClassLevel, type SchoolUnit, type UserRole, type Weekday } from "@prisma/client"
+import { PrismaClient, type Prisma, type ClassLevel, type SchoolUnit, type UserRole, type Weekday } from "@prisma/client"
 import * as bcrypt from "bcryptjs"
 import { gradeFor } from "../src/lib/grading"
 import { generateInvoices } from "../src/lib/invoices"
@@ -562,7 +562,10 @@ async function seedDemo() {
   console.log(`✔ ${invoices.length} second-term invoices, some paid`)
 
   // Rooms for second-term boarders: four to a room, two bunks each.
-  const boardersByHouse = await prisma.student.findMany({ where: { isBoarder: true }, orderBy: [{ houseId: "asc" }, { admissionNo: "asc" }] })
+  const boardersByHouse = await prisma.student.findMany({
+    where: { isBoarder: true },
+    orderBy: [{ houseId: "asc" }, { admissionNo: "asc" }],
+  })
   const filled = new Map<string, number>()
   await prisma.hostelAllocation.createMany({
     data: boardersByHouse.map((student) => {
@@ -645,7 +648,12 @@ async function seedDemo() {
     const fits = catalogue.filter((p) => p.levels.length === 0 || (student.classArm && p.levels.includes(student.classArm.level)))
     const lines = [pick(fits), pick(fits)]
       .filter((p, j, all) => all.findIndex((q) => q.id === p.id) === j)
-      .map((p) => ({ productId: p.id, quantity: 1 + Math.floor(random() * 2), size: p.sizes.length ? pick(p.sizes) : null, unitPriceKobo: p.priceKobo }))
+      .map((p) => ({
+        productId: p.id,
+        quantity: 1 + Math.floor(random() * 2),
+        size: p.sizes.length ? pick(p.sizes) : null,
+        unitPriceKobo: p.priceKobo,
+      }))
     const totalKobo = lines.reduce((sum, l) => sum + l.quantity * l.unitPriceKobo, 0)
     const order = await prisma.storeOrder.create({
       data: {
@@ -774,7 +782,12 @@ async function seedDemoExtras() {
       )
       await prisma.staff.upsert({
         where: { userId: user.id },
-        create: { userId: user.id, staffNo: `GCI/STF/${String(100 + n).padStart(3, "0")}`, title: n % 2 ? "Mrs" : "Mr", designation: "Subject Teacher" },
+        create: {
+          userId: user.id,
+          staffNo: `GCI/STF/${String(100 + n).padStart(3, "0")}`,
+          title: n % 2 ? "Mrs" : "Mr",
+          designation: "Subject Teacher",
+        },
         update: {},
       })
     }
@@ -799,7 +812,12 @@ async function seedDemoExtras() {
         const todayCount = new Map<string, number>()
         for (const periodId of periods) {
           const choice = mine
-            .filter((o) => (left.get(o.id) ?? 0) > 0 && (todayCount.get(o.id) ?? 0) < 2 && !(o.teacherId && busy.has(`${o.teacherId}:${day}:${periodId}`)))
+            .filter(
+              (o) =>
+                (left.get(o.id) ?? 0) > 0 &&
+                (todayCount.get(o.id) ?? 0) < 2 &&
+                !(o.teacherId && busy.has(`${o.teacherId}:${day}:${periodId}`))
+            )
             .sort((a, b) => left.get(b.id)! - left.get(a.id)! || random() - 0.5)[0]
           if (!choice) continue
           left.set(choice.id, left.get(choice.id)! - 1)
@@ -811,6 +829,48 @@ async function seedDemoExtras() {
     }
     await prisma.timetableSlot.createMany({ data: slots })
     console.log(`✔ Demo timetables: ${slots.length} lessons across ${arms.length} classes, ${teachers.length} teachers`)
+  }
+
+  if ((await prisma.schoolEvent.count()) === 0) {
+    const principal = await prisma.user.findUniqueOrThrow({ where: { email: "principal@gci.demo" } })
+    const d = (iso: string) => new Date(`${iso}T00:00:00Z`)
+    await prisma.schoolEvent.createMany({
+      data: (
+        [
+          { title: "New Year's Day", category: "HOLIDAY", startsOn: d("2027-01-01") },
+          {
+            title: "Staff meeting before resumption",
+            category: "MEETING",
+            startsOn: d("2027-01-02"),
+            audience: "STAFF",
+            description: "Staff room, 10am.",
+          },
+          {
+            title: "Boarders resume",
+            category: "ACADEMIC",
+            startsOn: d("2027-01-04"),
+            description: "From 9am. Bring every item on the boarder's list.",
+          },
+          {
+            title: "PTA general meeting",
+            category: "MEETING",
+            startsOn: d("2027-01-23"),
+            audience: "PARENTS",
+            description: "School hall, 11am.",
+          },
+          { title: "Mid-term break", category: "HOLIDAY", startsOn: d("2027-02-11"), endsOn: d("2027-02-15") },
+          {
+            title: "Inter-house sports",
+            category: "SPORTS",
+            startsOn: d("2027-02-26"),
+            description: "Main field from 8am. Parents are welcome.",
+          },
+          { title: "Second term examinations", category: "EXAM", startsOn: d("2027-03-15"), endsOn: d("2027-03-24") },
+          { title: "Easter break", category: "HOLIDAY", startsOn: d("2027-03-26"), endsOn: d("2027-03-29") },
+        ] as Omit<Prisma.SchoolEventCreateManyInput, "createdById">[]
+      ).map((e) => ({ ...e, createdById: principal.id })),
+    })
+    console.log("✔ Demo calendar events for second term")
   }
 
   if ((await prisma.attendance.count()) === 0) {
@@ -829,7 +889,13 @@ async function seedDemoExtras() {
         return schoolDays.map((date) => {
           const roll = random()
           const status = roll < habit ? (random() < 0.06 ? "LATE" : "PRESENT") : random() < 0.25 ? "EXCUSED" : "ABSENT"
-          return { studentId: student.id, termId: first.id, date, status: status as "PRESENT" | "LATE" | "ABSENT" | "EXCUSED", markedById: marker?.id }
+          return {
+            studentId: student.id,
+            termId: first.id,
+            date,
+            status: status as "PRESENT" | "LATE" | "ABSENT" | "EXCUSED",
+            markedById: marker?.id,
+          }
         })
       })
       await prisma.attendance.createMany({ data: rows, skipDuplicates: true })

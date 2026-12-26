@@ -7,7 +7,10 @@ import { getCurrentTerm, TERM_LABELS } from "@/lib/terms"
 import { can } from "@/lib/roles"
 import { formatDate, formatDateTime, fullName, isOverdue, lagosToday, naira, ordinal, schoolDay, startOfLagosDay } from "@/lib/utils"
 import { lagosClock, lagosWeekday, listPeriods, teacherSlots } from "@/lib/timetable"
+import { calendarEntries, CATEGORY_LABELS } from "@/lib/calendar"
 import { SetupChecklist } from "@/components/dashboard/setup-checklist"
+import { Avatar } from "@/components/ui/avatar"
+import { photoUrl, photoVersions } from "@/lib/photos"
 import { PageHeader, Stat, EmptyState } from "@/components/layout/page-header"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { StatusBadge, Badge } from "@/components/ui/badge"
@@ -30,8 +33,38 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       ) : null}
       <SetupChecklist role={user.role} />
       <Announcements user={user} />
+      <ComingUp role={user.role} />
       {user.role === "PARENT" || user.role === "STUDENT" ? <FamilyDashboard user={user} /> : <StaffDashboard user={user} />}
     </div>
+  )
+}
+
+/** The next few dates on the school calendar, within six weeks. */
+async function ComingUp({ role }: { role: CurrentUser["role"] }) {
+  const today = schoolDay(lagosToday())!
+  const entries = (await calendarEntries(role, today, new Date(today.getTime() + 42 * 86_400_000))).slice(0, 5)
+  if (entries.length === 0) return null
+  const day = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" })
+  return (
+    <Card>
+      <CardHeader className="flex-row items-center justify-between">
+        <CardTitle>Coming up</CardTitle>
+        <Button asChild variant="link" size="sm">
+          <Link href="/calendar">Full calendar</Link>
+        </Button>
+      </CardHeader>
+      <ul className="divide-y border-t">
+        {entries.map((e) => (
+          <li key={e.id} className="flex items-center gap-3 px-4 py-2.5 text-sm sm:px-5">
+            <span className="w-24 shrink-0 font-semibold text-maroon">{day.format(e.startsOn)}</span>
+            <span className="min-w-0 flex-1 truncate">{e.title}</span>
+            <Badge variant="muted" className="hidden sm:inline-flex">
+              {CATEGORY_LABELS[e.category]}
+            </Badge>
+          </li>
+        ))}
+      </ul>
+    </Card>
   )
 }
 
@@ -285,7 +318,10 @@ async function TodaysLessons({ staffId }: { staffId: string | null }) {
           const isNow = slot === current?.slot
           const past = period.endsAt <= now
           return (
-            <li key={slot.id} className={`flex items-center gap-3 px-4 py-2.5 text-sm sm:px-5 ${isNow ? "bg-gold-50" : ""} ${past ? "text-muted-foreground" : ""}`}>
+            <li
+              key={slot.id}
+              className={`flex items-center gap-3 px-4 py-2.5 text-sm sm:px-5 ${isNow ? "bg-gold-50" : ""} ${past ? "text-muted-foreground" : ""}`}
+            >
               <span className="w-24 shrink-0 tabular-nums text-muted-foreground">
                 {period.startsAt}–{period.endsAt}
               </span>
@@ -359,6 +395,7 @@ async function FamilyDashboard({ user }: { user: CurrentUser }) {
   const attendance = term
     ? await prisma.attendance.groupBy({ by: ["studentId", "status"], where: { termId: term.id, studentId: { in: ids } }, _count: true })
     : []
+  const photos = await photoVersions("STUDENT", ids)
   const daysIn = (id: string, statuses: string[]) =>
     attendance.filter((a) => a.studentId === id && statuses.includes(a.status)).reduce((n, a) => n + a._count, 0)
   return (
@@ -370,10 +407,14 @@ async function FamilyDashboard({ user }: { user: CurrentUser }) {
         return (
           <Card key={child.id} className="overflow-hidden">
             <div className="flex items-center gap-3 border-b bg-navy px-4 py-4 text-white sm:gap-4 sm:px-5">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15 font-heading text-lg font-bold">
-                {child.firstName[0]}
-                {child.lastName[0]}
-              </span>
+              {photos.has(child.id) ? (
+                <Avatar src={photoUrl("STUDENT", child.id, photos.get(child.id)!)} initials="" className="h-14 w-12 border-white/30" />
+              ) : (
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15 font-heading text-lg font-bold">
+                  {child.firstName[0]}
+                  {child.lastName[0]}
+                </span>
+              )}
               <div>
                 <p className="font-heading text-lg font-bold">{fullName(child)}</p>
                 <p className="text-xs text-white/75">

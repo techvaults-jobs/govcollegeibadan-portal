@@ -39,7 +39,10 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
       take: 30,
     }),
   ])
-  const senders = await prisma.user.findMany({ where: { id: { in: [...new Set(sent.map((m) => m.sentById))] } }, select: { id: true, name: true } })
+  const senders = await prisma.user.findMany({
+    where: { id: { in: [...new Set(sent.map((m) => m.sentById))] } },
+    select: { id: true, name: true },
+  })
   const draft = preset ? PRESETS[preset] : undefined
   const groups = [...new Set(options.map((o) => o.group))]
 
@@ -57,14 +60,25 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
             <CardHeader>
               <CardTitle>New message</CardTitle>
               <CardDescription>
-                Use {PLACEHOLDERS.join(", ")} to fill in each child&apos;s first name, this term&apos;s balance and due date. Each family then gets
-                its own copy.
+                Use {PLACEHOLDERS.join(", ")} to fill in each child&apos;s first name, this term&apos;s balance and due date. Each family
+                then gets its own copy.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <ActionForm action={sendMessageAction} resetOnSuccess confirm="Send this message now? It cannot be recalled." className="flex flex-col gap-4" key={preset ?? "blank"}>
+              <ActionForm
+                action={sendMessageAction}
+                resetOnSuccess
+                confirm="Send this message now? It cannot be recalled."
+                className="flex flex-col gap-4"
+                key={preset ?? "blank"}
+              >
                 <Field label="To" htmlFor="audience">
-                  <Select id="audience" name="audience" defaultValue={draft?.to && options.some((o) => o.value === draft.to) ? draft.to : ""} required>
+                  <Select
+                    id="audience"
+                    name="audience"
+                    defaultValue={draft?.to && options.some((o) => o.value === draft.to) ? draft.to : ""}
+                    required
+                  >
                     <option value="" disabled>
                       Choose a group
                     </option>

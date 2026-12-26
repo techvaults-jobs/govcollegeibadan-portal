@@ -117,10 +117,24 @@ export default async function CollectionsReportPage({ searchParams }: { searchPa
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <Stat label="Received in period" value={naira(periodTotal)} hint={`${periodCount} payments · ${formatDate(lagosStart(from))} to ${formatDate(lagosStart(to))}`} tone="green" />
+        <Stat
+          label="Received in period"
+          value={naira(periodTotal)}
+          hint={`${periodCount} payments · ${formatDate(lagosStart(from))} to ${formatDate(lagosStart(to))}`}
+          tone="green"
+        />
         <Stat label="Reversed in period" value={naira(reversed._sum.amountKobo)} hint={`${reversed._count} payments`} tone="maroon" />
-        <Stat label={term ? `Billed, ${termLabel(term)}` : "Billed"} value={naira(termBilled)} hint={discounts?._count ? `After ${naira(-(discounts._sum.amountKobo ?? 0))} in discounts` : undefined} />
-        <Stat label="Collected on term fees" value={`${rate(termPaid, termBilled)}%`} hint={`${naira(termBilled - termPaid)} outstanding`} tone="gold" />
+        <Stat
+          label={term ? `Billed, ${termLabel(term)}` : "Billed"}
+          value={naira(termBilled)}
+          hint={discounts?._count ? `After ${naira(-(discounts._sum.amountKobo ?? 0))} in discounts` : undefined}
+        />
+        <Stat
+          label="Collected on term fees"
+          value={`${rate(termPaid, termBilled)}%`}
+          hint={`${naira(termBilled - termPaid)} outstanding`}
+          tone="gold"
+        />
       </div>
       {overdue?._count ? (
         <div className="flex flex-col gap-3 rounded-lg border border-maroon/20 bg-maroon/5 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
@@ -129,7 +143,10 @@ export default async function CollectionsReportPage({ searchParams }: { searchPa
             {naira((overdue._sum.totalKobo ?? 0) - (overdue._sum.paidKobo ?? 0))} still owed.
           </p>
           <span className="flex gap-2">
-            <Link href={`/fees/invoices?status=OVERDUE${term ? `&term=${term.id}` : ""}`} className="font-semibold text-secondary hover:underline">
+            <Link
+              href={`/fees/invoices?status=OVERDUE${term ? `&term=${term.id}` : ""}`}
+              className="font-semibold text-secondary hover:underline"
+            >
               See them
             </Link>
             <a href="/messages?preset=overdue" className="font-semibold text-secondary hover:underline">

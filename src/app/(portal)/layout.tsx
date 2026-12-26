@@ -12,10 +12,7 @@ export default async function PortalLayout({ children }: { children: React.React
   const pathname = (await headers()).get("x-pathname") ?? ""
   if (user.mustChangePassword && pathname !== "/account") redirect("/account?first=1")
 
-  const [term, unread] = await Promise.all([
-    getCurrentTerm(),
-    prisma.notification.count({ where: { userId: user.id, readAt: null } }),
-  ])
+  const [term, unread] = await Promise.all([getCurrentTerm(), prisma.notification.count({ where: { userId: user.id, readAt: null } })])
   return (
     <AppShell user={{ name: user.name, role: user.role }} termLabel={term ? termLabel(term) : null} unread={unread}>
       {children}

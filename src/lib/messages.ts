@@ -46,12 +46,18 @@ async function resolve(audience: string) {
   const [kind, id] = audience.split(":")
   const active: Prisma.StudentWhereInput = { status: "ACTIVE" }
   const term = await getCurrentTerm()
-  const students = (where: Prisma.StudentWhereInput) => prisma.student.findMany({ where: { ...active, ...where }, select: { id: true } }).then((r) => r.map((s) => s.id))
+  const students = (where: Prisma.StudentWhereInput) =>
+    prisma.student.findMany({ where: { ...active, ...where }, select: { id: true } }).then((r) => r.map((s) => s.id))
   const owing = async (overdueOnly: boolean) => {
     if (!term) throw new UserError("There is no current term, so no fees are owed yet.")
     const today = schoolDay(lagosToday())!
     const invoices = await prisma.invoice.findMany({
-      where: { termId: term.id, status: { in: ["UNPAID", "PART_PAID"] }, student: active, ...(overdueOnly ? { dueDate: { lt: today } } : {}) },
+      where: {
+        termId: term.id,
+        status: { in: ["UNPAID", "PART_PAID"] },
+        student: active,
+        ...(overdueOnly ? { dueDate: { lt: today } } : {}),
+      },
       select: { studentId: true },
     })
     return invoices.map((i) => i.studentId)

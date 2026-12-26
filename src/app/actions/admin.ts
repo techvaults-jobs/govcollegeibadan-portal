@@ -379,7 +379,12 @@ export async function promoteClass(_: ActionState, form: FormData): Promise<Acti
     const nextLevel = NEXT_LEVEL[from.level]
     const third = await prisma.term.findFirst({ where: { name: "THIRD", session: { isCurrent: true } } })
     const repeaters = third
-      ? (await prisma.termReport.findMany({ where: { termId: third.id, promotion: "REPEAT", student: { classArmId: from.id } }, select: { studentId: true } })).map((r) => r.studentId)
+      ? (
+          await prisma.termReport.findMany({
+            where: { termId: third.id, promotion: "REPEAT", student: { classArmId: from.id } },
+            select: { studentId: true },
+          })
+        ).map((r) => r.studentId)
       : []
     const where: Prisma.StudentWhereInput = { classArmId: from.id, status: "ACTIVE", id: { notIn: repeaters } }
     const staying = repeaters.length ? ` ${repeaters.length} repeating ${from.name}.` : ""
@@ -506,7 +511,11 @@ export async function updateTerm(_: ActionState, form: FormData): Promise<Action
       })
     }
     revalidatePath("/sessions")
-    return ok(moved ? `Term dates saved. ${moved} invoices now due ${feesDueOn ? feesDueOn.toISOString().slice(0, 10) : "with no date"}.` : "Term dates saved.")
+    return ok(
+      moved
+        ? `Term dates saved. ${moved} invoices now due ${feesDueOn ? feesDueOn.toISOString().slice(0, 10) : "with no date"}.`
+        : "Term dates saved."
+    )
   })
 }
 

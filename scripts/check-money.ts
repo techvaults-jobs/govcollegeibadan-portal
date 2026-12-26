@@ -19,6 +19,7 @@ import { gradeFor, rankWithTies, scoreRow } from "../src/lib/grading"
 import { saveClassTimetable } from "../src/lib/timetable"
 import { isOverdue } from "../src/lib/utils"
 import { suggestedPromotion } from "../src/lib/reports"
+import { decodePhoto } from "../src/lib/photos"
 
 if (process.env.NODE_ENV === "production") {
   console.error("check-money refuses to run with NODE_ENV=production.")
@@ -244,7 +245,11 @@ async function main() {
 
     console.log("\nDiscounts and charges")
     // The invoice is fully paid: ₦30,000 of ₦30,000.
-    const refused = async (work: Promise<unknown>) => work.then(() => null, (e: Error) => e.message)
+    const refused = async (work: Promise<unknown>) =>
+      work.then(
+        () => null,
+        (e: Error) => e.message
+      )
     const adj = (kind: "DISCOUNT" | "CHARGE", category: "TUITION" | "HOSTEL" | "OTHER", amountKobo: number) =>
       adjustInvoice({ invoiceId: invoice.id, kind, category, amountKobo, description: `${kind} ${tag}`, addedById: operator.id })
     check("a discount below what is already paid is refused", (await refused(adj("DISCOUNT", "TUITION", 1_000_00))) !== null)
@@ -269,11 +274,19 @@ async function main() {
     await reversePayment({ paymentId: cash.id, reason: "Check: keyed twice", reversedById: operator.id })
     inv = await prisma.invoice.findUniqueOrThrow({ where: { id: invoice.id } })
     check("reversing a fees payment takes it off the invoice", inv.paidKobo === 25_000_00 && inv.status === "PART_PAID", inv)
-    check("a payment cannot be reversed twice", (await refused(reversePayment({ paymentId: cash.id, reason: "again", reversedById: operator.id }))) !== null)
+    check(
+      "a payment cannot be reversed twice",
+      (await refused(reversePayment({ paymentId: cash.id, reason: "again", reversedById: operator.id }))) !== null
+    )
     const reversedCash = await prisma.payment.findUniqueOrThrow({ where: { id: cash.id } })
-    check("the reversed payment stays on record, marked REVERSED", reversedCash.status === "REVERSED" && reversedCash.reversalReason === "Check: keyed twice")
+    check(
+      "the reversed payment stays on record, marked REVERSED",
+      reversedCash.status === "REVERSED" && reversedCash.reversalReason === "Check: keyed twice"
+    )
 
-    const product = await prisma.product.create({ data: { name: `Check ${tag}`, sku: `SKU-${tag}`, category: "OTHER", priceKobo: 1_000_00, stock: 10 } })
+    const product = await prisma.product.create({
+      data: { name: `Check ${tag}`, sku: `SKU-${tag}`, category: "OTHER", priceKobo: 1_000_00, stock: 10 },
+    })
     created.products.push(product.id)
     const paidOrder = await prisma.storeOrder.create({
       data: {
@@ -284,15 +297,30 @@ async function main() {
         items: { create: { productId: product.id, quantity: 2, unitPriceKobo: 1_000_00 } },
       },
     })
-    const orderPayment = await recordOfflinePayment({ purpose: "STORE_ORDER", channel: "POS", amountKobo: 2_000_00, orderId: paidOrder.id, recordedById: operator.id })
+    const orderPayment = await recordOfflinePayment({
+      purpose: "STORE_ORDER",
+      channel: "POS",
+      amountKobo: 2_000_00,
+      orderId: paidOrder.id,
+      recordedById: operator.id,
+    })
     await reversePayment({ paymentId: orderPayment.id, reason: "Check: wrong student", reversedById: operator.id })
     const [reopened, restocked] = await Promise.all([
       prisma.storeOrder.findUniqueOrThrow({ where: { id: paidOrder.id } }),
       prisma.product.findUniqueOrThrow({ where: { id: product.id } }),
     ])
-    check("reversing an order payment reopens the order and restocks it", reopened.status === "PENDING_PAYMENT" && restocked.stock === 10, { reopened, restocked })
+    check("reversing an order payment reopens the order and restocks it", reopened.status === "PENDING_PAYMENT" && restocked.stock === 10, {
+      reopened,
+      restocked,
+    })
 
-    const topUp = await recordOfflinePayment({ purpose: "WALLET_TOPUP", channel: "CASH", amountKobo: 1_000_00, walletId: wallet.id, recordedById: operator.id })
+    const topUp = await recordOfflinePayment({
+      purpose: "WALLET_TOPUP",
+      channel: "CASH",
+      amountKobo: 1_000_00,
+      walletId: wallet.id,
+      recordedById: operator.id,
+    })
     await prisma.wallet.update({ where: { id: wallet.id }, data: { balanceKobo: 50_00 } }) // most of it spent
     const spent = await refused(reversePayment({ paymentId: topUp.id, reason: "Check: bounced", reversedById: operator.id }))
     const [afterSpent, topUpAfter] = await Promise.all([
@@ -315,7 +343,9 @@ async function main() {
     )
 
     console.log("\nTimetable")
-    const tTeacher = await prisma.user.create({ data: { email: `${tag.toLowerCase()}@check.test`, name: `Check ${tag}`, role: "TEACHER", password: "x" } })
+    const tTeacher = await prisma.user.create({
+      data: { email: `${tag.toLowerCase()}@check.test`, name: `Check ${tag}`, role: "TEACHER", password: "x" },
+    })
     const tStaff = await prisma.staff.create({ data: { userId: tTeacher.id, staffNo: `CHK/${tag}` } })
     const tSubject = await prisma.subject.create({ data: { name: `Check ${tag}`, code: tag, forJunior: true, forSenior: false } })
     const [armA, armB] = await Promise.all(
@@ -363,6 +393,27 @@ async function main() {
     check("45 is promoted on trial", suggestedPromotion(45, "SSS1") === "PROMOTED_ON_TRIAL")
     check("39.9 repeats the class", suggestedPromotion(39.9, "JSS1") === "REPEAT")
     check("SSS 3 graduates whatever the average", suggestedPromotion(20, "SSS3") === "GRADUATING")
+
+    console.log("\nPhotos")
+    const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(5000, 1)])
+    check("a small JPEG is accepted", decodePhoto(`data:image/jpeg;base64,${jpeg.toString("base64")}`).length === jpeg.length)
+    check(
+      "a file that is not a JPEG is refused",
+      (await refused(Promise.resolve().then(() => decodePhoto(`data:image/jpeg;base64,${Buffer.alloc(5000, 7).toString("base64")}`)))) !==
+        null
+    )
+    check(
+      "a large file is refused",
+      (await refused(
+        Promise.resolve().then(() =>
+          decodePhoto(`data:image/jpeg;base64,${Buffer.concat([jpeg, Buffer.alloc(300_000)]).toString("base64")}`)
+        )
+      )) !== null
+    )
+    check(
+      "anything but image/jpeg is refused",
+      (await refused(Promise.resolve().then(() => decodePhoto("data:image/svg+xml;base64,PHN2Zz4=")))) !== null
+    )
 
     console.log("\nFees and grading")
     check(

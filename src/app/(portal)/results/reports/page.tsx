@@ -173,11 +173,15 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                     <TD className="text-right font-semibold">{r ? `${r.average.toFixed(2)}%` : "—"}</TD>
                     {annual ? (
                       <>
-                        <TD className="text-right font-semibold">{r?.cumulativeAverage != null ? `${r.cumulativeAverage.toFixed(2)}%` : "—"}</TD>
+                        <TD className="text-right font-semibold">
+                          {r?.cumulativeAverage != null ? `${r.cumulativeAverage.toFixed(2)}%` : "—"}
+                        </TD>
                         <TD className="text-right">{r?.annualPosition ? ordinal(r.annualPosition) : "—"}</TD>
                         <TD>
                           {r?.promotion ? (
-                            <Badge variant={r.promotion === "REPEAT" ? "danger" : r.promotion === "PROMOTED_ON_TRIAL" ? "warning" : "success"}>
+                            <Badge
+                              variant={r.promotion === "REPEAT" ? "danger" : r.promotion === "PROMOTED_ON_TRIAL" ? "warning" : "success"}
+                            >
                               {PROMOTION_LABELS[r.promotion]}
                             </Badge>
                           ) : (
