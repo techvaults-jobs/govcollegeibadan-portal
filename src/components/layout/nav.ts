@@ -1,5 +1,6 @@
 import type { UserRole } from "@prisma/client"
 import {
+  NotebookPen,
   Library,
   Plane,
   BookUser,
@@ -99,6 +100,7 @@ export const NAV: NavSection[] = [
       { href: "/my/fees", label: "Fees & Payments", icon: Receipt, roles: FAMILY },
       { href: "/my/results", label: "Results", icon: FileSpreadsheet, roles: FAMILY },
       { href: "/my/timetable", label: "Timetable", icon: CalendarClock, roles: FAMILY },
+      { href: "/my/homework", label: "Homework", icon: NotebookPen, roles: FAMILY },
       { href: "/my/hostel", label: "Hostel Checklist", icon: ClipboardCheck, roles: FAMILY },
       { href: "/my/exeats", label: "Exeats", icon: DoorOpen, roles: FAMILY },
       { href: "/my/library", label: "Library Books", icon: Library, roles: FAMILY },
@@ -121,6 +123,7 @@ export const NAV: NavSection[] = [
       { href: "/subjects", label: "Subjects", icon: BookOpen, roles: ADMIN },
       { href: "/library", label: "Library", icon: Library, roles: ["SUPER_ADMIN", "PRINCIPAL", "LIBRARIAN"] },
       { href: "/timetable", label: "Timetable", icon: CalendarClock, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "HOUSE_MASTER"] },
+      { href: "/homework", label: "Homework", icon: NotebookPen, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"] },
       { href: "/attendance", label: "Attendance", icon: CalendarCheck, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"] },
       { href: "/attendance/summary", label: "Attendance Summary", icon: BarChart3, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"] },
       { href: "/results/scores", label: "Score Entry", icon: ClipboardList, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"] },
@@ -190,7 +193,7 @@ const MOBILE_TABS: Record<UserRole, string[]> = {
   SECURITY: ["/dashboard", "/visitors", "/exeats", "/announcements"],
   LIBRARIAN: ["/dashboard", "/library", "/announcements", "/calendar"],
   PARENT: ["/dashboard", "/my/fees", "/my/results", "/my/wallet"],
-  STUDENT: ["/dashboard", "/my/timetable", "/my/results", "/my/wallet"],
+  STUDENT: ["/dashboard", "/my/homework", "/my/timetable", "/my/results"],
 }
 
 const SHORT_LABELS: Record<string, string> = {
@@ -212,6 +215,7 @@ const SHORT_LABELS: Record<string, string> = {
   "/my/wallet": "Card",
   "/my/hostel": "Hostel",
   "/my/timetable": "Timetable",
+  "/my/homework": "Homework",
   "/announcements": "News",
   "/sick-bay": "Sick bay",
   "/exeats": "Exeats",

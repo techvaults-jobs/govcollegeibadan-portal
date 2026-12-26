@@ -134,6 +134,7 @@ model Student {
   exeats            Exeat[]
   visits            Visitor[]
   bookLoans         BookLoan[]
+  homeworkDone      HomeworkDone[]
   wallet            Wallet?
   attendance        Attendance[]
 
@@ -257,7 +258,8 @@ model ClassSubject {
   teacherId  String?
   teacher    Staff?   @relation(fields: [teacherId], references: [id], onDelete: SetNull)
 
-  slots TimetableSlot[]
+  slots    TimetableSlot[]
+  homework Homework[]
 
   @@unique([classArmId, subjectId])
   @@index([teacherId])
@@ -1024,4 +1026,32 @@ model BookLoan {
 
   @@index([bookId, returnedAt])
   @@index([studentId, returnedAt])
+}
+
+/// Homework a subject teacher sets for one class.
+model Homework {
+  id             String         @id @default(cuid())
+  classSubjectId String
+  classSubject   ClassSubject   @relation(fields: [classSubjectId], references: [id], onDelete: Cascade)
+  title          String
+  details        String
+  link           String?
+  dueOn          DateTime       @db.Date
+  setById        String
+  createdAt      DateTime       @default(now())
+  done           HomeworkDone[]
+
+  @@index([classSubjectId, dueOn])
+}
+
+/// A student has marked a piece of homework done.
+model HomeworkDone {
+  id         String   @id @default(cuid())
+  homeworkId String
+  homework   Homework @relation(fields: [homeworkId], references: [id], onDelete: Cascade)
+  studentId  String
+  student    Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  doneAt     DateTime @default(now())
+
+  @@unique([homeworkId, studentId])
 }

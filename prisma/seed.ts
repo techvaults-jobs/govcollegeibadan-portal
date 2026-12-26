@@ -1124,6 +1124,30 @@ async function seedDemoExtras() {
     console.log(`✔ Demo alumni: ${n} graduates in the classes of 2024 and 2025`)
   }
 
+  if ((await prisma.homework.count()) === 0) {
+    const teacher = await prisma.user.findUniqueOrThrow({ where: { email: "teacher@gci.demo" }, include: { staff: true } })
+    const offerings = await prisma.classSubject.findMany({ where: { teacherId: teacher.staff!.id }, include: { subject: true }, take: 3 })
+    const day = (offset: number) =>
+      new Date(new Date(`${new Date(Date.now() + 3_600_000).toISOString().slice(0, 10)}T00:00:00Z`).getTime() + offset * 86_400_000)
+    const tasks = [
+      ["Revision exercise", "Answer questions 1 to 10 on page 54 of the textbook. Show all working.", 2],
+      ["Short essay", "Write one page on what you learnt this week. Neat handwriting, please.", 4],
+      ["Reading", "Read the next chapter and list five new words with their meanings.", -2],
+    ] as const
+    await prisma.homework.createMany({
+      data: offerings.flatMap((o, i) =>
+        tasks.map(([title, details, due]) => ({
+          classSubjectId: o.id,
+          title: `${o.subject.name}: ${title}`,
+          details,
+          dueOn: day(due + i),
+          setById: teacher.id,
+        }))
+      ),
+    })
+    console.log("✔ Demo homework")
+  }
+
   if ((await prisma.attendance.count()) === 0) {
     const first = await prisma.term.findFirst({ where: { name: "FIRST", session: { isCurrent: true } } })
     const marker = await prisma.user.findUnique({ where: { email: "teacher@gci.demo" } })

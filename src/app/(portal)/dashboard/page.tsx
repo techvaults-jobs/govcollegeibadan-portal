@@ -411,6 +411,7 @@ function QuickLinks({ role }: { role: CurrentUser["role"] }) {
     { href: "/students/new", label: "Add a student", show: can(role, "students.manage") },
     { href: "/students/import", label: "Import students", show: can(role, "students.import") },
     { href: "/attendance", label: "Take attendance", show: can(role, "attendance.mark") },
+    { href: "/homework", label: "Set homework", show: can(role, "homework.set") },
     { href: "/results/scores", label: "Enter scores", show: can(role, "scores.enter") },
     { href: "/results/reports", label: "Compile report cards", show: can(role, "results.compile") },
     { href: "/hostel/clearance", label: "Resumption check", show: can(role, "hostel.manage") },
@@ -468,6 +469,16 @@ async function FamilyDashboard({ user }: { user: CurrentUser }) {
     ? await prisma.attendance.groupBy({ by: ["studentId", "status"], where: { termId: term.id, studentId: { in: ids } }, _count: true })
     : []
   const photos = await photoVersions("STUDENT", ids)
+  const today = schoolDay(lagosToday())!
+  const homework = await prisma.homework.findMany({
+    where: {
+      dueOn: { gte: today },
+      classSubject: { classArmId: { in: children.map((c) => c.classArmId).filter((id): id is string => Boolean(id)) } },
+    },
+    select: { classSubject: { select: { classArmId: true } }, done: { where: { studentId: { in: ids } }, select: { studentId: true } } },
+  })
+  const homeworkToDo = (child: { id: string; classArmId: string | null }) =>
+    homework.filter((h) => h.classSubject.classArmId === child.classArmId && !h.done.some((d) => d.studentId === child.id)).length
   const daysIn = (id: string, statuses: string[]) =>
     attendance.filter((a) => a.studentId === id && statuses.includes(a.status)).reduce((n, a) => n + a._count, 0)
   return (
@@ -570,6 +581,9 @@ async function FamilyDashboard({ user }: { user: CurrentUser }) {
               </Button>
               <Button asChild size="sm" variant="outline">
                 <Link href="/my/timetable">Timetable</Link>
+              </Button>
+              <Button asChild size="sm" variant={homeworkToDo(child) ? "secondary" : "outline"}>
+                <Link href="/my/homework">Homework{homeworkToDo(child) ? ` · ${homeworkToDo(child)} to do` : ""}</Link>
               </Button>
               {child.isBoarder ? (
                 <Button asChild size="sm" variant="outline">
