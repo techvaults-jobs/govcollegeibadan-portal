@@ -1148,6 +1148,40 @@ async function seedDemoExtras() {
     console.log("✔ Demo homework")
   }
 
+  if ((await prisma.conductRecord.count()) === 0) {
+    const term = await prisma.term.findFirst({ where: { isCurrent: true } })
+    const [teacher, master] = await Promise.all([
+      prisma.user.findUniqueOrThrow({ where: { email: "teacher@gci.demo" } }),
+      prisma.user.findUniqueOrThrow({ where: { email: "housemaster@gci.demo" } }),
+    ])
+    const pupils = await prisma.student.findMany({ where: { status: "ACTIVE" }, orderBy: { admissionNo: "asc" }, take: 14 })
+    const notes: ["MERIT" | "INCIDENT", string, number, string, string | null][] = [
+      ["MERIT", "Academic excellence", 3, "Top score in the mathematics test.", null],
+      ["MERIT", "Leadership", 2, "Organised the class clean-up without being asked.", null],
+      ["MERIT", "Sports", 3, "Won the 400m at the inter-house trials.", null],
+      ["INCIDENT", "Lateness", 1, "Late to morning assembly.", "Verbal warning"],
+      ["MERIT", "Kindness and service", 2, "Helped a new JSS 1 student find their way around.", null],
+      ["INCIDENT", "Uniform", 1, "No tie at inspection.", "Verbal warning"],
+      ["INCIDENT", "Out of bounds", 3, "In the dormitory during prep.", "Detention"],
+    ]
+    await prisma.conductRecord.createMany({
+      data: pupils.map((p, i) => {
+        const [kind, category, points, description, sanction] = notes[i % notes.length]
+        return {
+          studentId: p.id,
+          termId: term?.id,
+          kind,
+          category,
+          points: kind === "MERIT" ? points : -points,
+          description,
+          sanction,
+          recordedById: i % 2 ? master.id : teacher.id,
+        }
+      }),
+    })
+    console.log("✔ Demo conduct records")
+  }
+
   if ((await prisma.attendance.count()) === 0) {
     const first = await prisma.term.findFirst({ where: { name: "FIRST", session: { isCurrent: true } } })
     const marker = await prisma.user.findUnique({ where: { email: "teacher@gci.demo" } })

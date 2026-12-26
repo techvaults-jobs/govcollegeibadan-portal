@@ -412,6 +412,7 @@ function QuickLinks({ role }: { role: CurrentUser["role"] }) {
     { href: "/students/import", label: "Import students", show: can(role, "students.import") },
     { href: "/attendance", label: "Take attendance", show: can(role, "attendance.mark") },
     { href: "/homework", label: "Set homework", show: can(role, "homework.set") },
+    { href: "/conduct", label: "Record a merit or incident", show: can(role, "conduct.record") },
     { href: "/results/scores", label: "Enter scores", show: can(role, "scores.enter") },
     { href: "/results/reports", label: "Compile report cards", show: can(role, "results.compile") },
     { href: "/hostel/clearance", label: "Resumption check", show: can(role, "hostel.manage") },

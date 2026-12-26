@@ -1,5 +1,6 @@
 import type { UserRole } from "@prisma/client"
 import {
+  Award,
   NotebookPen,
   Library,
   Plane,
@@ -101,6 +102,7 @@ export const NAV: NavSection[] = [
       { href: "/my/results", label: "Results", icon: FileSpreadsheet, roles: FAMILY },
       { href: "/my/timetable", label: "Timetable", icon: CalendarClock, roles: FAMILY },
       { href: "/my/homework", label: "Homework", icon: NotebookPen, roles: FAMILY },
+      { href: "/my/conduct", label: "Conduct", icon: Award, roles: FAMILY },
       { href: "/my/hostel", label: "Hostel Checklist", icon: ClipboardCheck, roles: FAMILY },
       { href: "/my/exeats", label: "Exeats", icon: DoorOpen, roles: FAMILY },
       { href: "/my/library", label: "Library Books", icon: Library, roles: FAMILY },
@@ -124,6 +126,7 @@ export const NAV: NavSection[] = [
       { href: "/library", label: "Library", icon: Library, roles: ["SUPER_ADMIN", "PRINCIPAL", "LIBRARIAN"] },
       { href: "/timetable", label: "Timetable", icon: CalendarClock, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "HOUSE_MASTER"] },
       { href: "/homework", label: "Homework", icon: NotebookPen, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"] },
+      { href: "/conduct", label: "Conduct", icon: Award, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "HOUSE_MASTER"] },
       { href: "/attendance", label: "Attendance", icon: CalendarCheck, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"] },
       { href: "/attendance/summary", label: "Attendance Summary", icon: BarChart3, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"] },
       { href: "/results/scores", label: "Score Entry", icon: ClipboardList, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"] },

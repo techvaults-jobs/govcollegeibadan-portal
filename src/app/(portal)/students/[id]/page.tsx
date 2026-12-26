@@ -23,6 +23,8 @@ import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table
 
 export const metadata: Metadata = { title: "Student" }
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`
+
 export default async function StudentPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireCapability("students.view")
   const { id } = await params
@@ -55,6 +57,8 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
   const visits = health
     ? await prisma.sickBayVisit.findMany({ where: { studentId: student.id }, orderBy: { seenAt: "desc" }, take: 5 })
     : []
+  const conduct = await prisma.conductRecord.findMany({ where: { studentId: student.id }, orderBy: { createdAt: "desc" }, take: 6 })
+  const conductTerm = term ? conduct.filter((r) => r.termId === term.id) : []
   const photos = await photoVersions("STUDENT", [student.id])
   const photo = photos.has(student.id) ? photoUrl("STUDENT", student.id, photos.get(student.id)!) : null
   const marked = (status: string) => attendance.find((a) => a.status === status)?._count ?? 0
@@ -249,6 +253,35 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
               </CardContent>
             </Card>
           ) : null}
+          <Card>
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle>Conduct</CardTitle>
+              {can(user.role, "conduct.record") ? (
+                <Link href="/conduct" className="text-sm font-semibold text-secondary hover:underline">
+                  Record
+                </Link>
+              ) : null}
+            </CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              <p className="text-muted-foreground">
+                This term: {plural(conductTerm.filter((r) => r.kind === "MERIT").length, "merit")},{" "}
+                {plural(conductTerm.filter((r) => r.kind === "INCIDENT").length, "incident")} · {conductTerm.reduce((n, r) => n + r.points, 0)} house
+                points
+              </p>
+              {conduct.length === 0 ? <p className="text-muted-foreground">Nothing recorded.</p> : null}
+              <ul className="divide-y rounded-md border">
+                {conduct.map((r) => (
+                  <li key={r.id} className="flex items-start justify-between gap-2 px-3 py-1.5">
+                    <span className="min-w-0">
+                      <span className={`block font-medium ${r.kind === "MERIT" ? "text-emerald-700" : "text-maroon"}`}>{r.category}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{r.description}</span>
+                    </span>
+                    <span className="shrink-0 text-xs text-muted-foreground">{formatDate(r.createdAt)}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
           {term ? (
             <Card>
               <CardHeader>

@@ -33,6 +33,7 @@ const CAPABILITIES = {
   "attendance.mark": ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"],
   /** Set homework. Teachers only for the subjects they teach; the principal for any. */
   "homework.set": ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"],
+  "conduct.record": ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "HOUSE_MASTER"],
   "students.import": ["SUPER_ADMIN", "PRINCIPAL"],
   "timetable.manage": ["SUPER_ADMIN", "PRINCIPAL"],
   "timetable.view": ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "HOUSE_MASTER"],

@@ -51,6 +51,10 @@ export function ReportCard({ data }: { data: ReportCardData }) {
           value={report.timesPresent != null ? `${report.timesPresent}${term.daysOpened ? ` of ${term.daysOpened}` : ""} days` : "—"}
         />
         <Info label="Next term begins" value={formatDate(term.nextTermBegins)} />
+        <Info
+          label="Conduct"
+          value={`${data.conduct.merits} merit${data.conduct.merits === 1 ? "" : "s"}, ${data.conduct.incidents} incident${data.conduct.incidents === 1 ? "" : "s"}`}
+        />
         {cumulative && report.cumulativeAverage != null ? (
           <>
             <Info label="Cumulative average" value={`${report.cumulativeAverage.toFixed(2)}%`} />

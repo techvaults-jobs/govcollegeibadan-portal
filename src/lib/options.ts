@@ -70,3 +70,28 @@ export const LEAVE_LABELS = {
   STUDY: "Study leave",
   OTHER: "Other",
 } as const
+
+export const MERIT_CATEGORIES = [
+  "Academic excellence",
+  "Effort and improvement",
+  "Leadership",
+  "Sports",
+  "Arts and culture",
+  "Kindness and service",
+  "Neatness",
+  "Punctuality",
+] as const
+export const INCIDENT_CATEGORIES = [
+  "Lateness",
+  "Uniform",
+  "Homework not done",
+  "Noise or disruption",
+  "Disrespect",
+  "Out of bounds",
+  "Damage to property",
+  "Fighting",
+  "Bullying",
+  "Exam malpractice",
+  "Other",
+] as const
+export const SANCTIONS = ["Verbal warning", "Written warning", "Detention", "Manual labour", "Parents invited", "Suspension"] as const

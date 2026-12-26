@@ -64,7 +64,12 @@ export async function loadReportCard(studentId: string, termId: string) {
     const marks = [firstTerm, secondTerm, s.total].filter((m): m is number => m != null)
     return { ...s, firstTerm, secondTerm, cumulative: marks.reduce((a, b) => a + b, 0) / marks.length }
   })
-  return { report, subjects: withHistory, cumulative: earlier !== null }
+  const conduct = await prisma.conductRecord.groupBy({ by: ["kind"], where: { studentId, termId }, _count: true })
+  const conductSummary = {
+    merits: conduct.find((c) => c.kind === "MERIT")?._count ?? 0,
+    incidents: conduct.find((c) => c.kind === "INCIDENT")?._count ?? 0,
+  }
+  return { report, subjects: withHistory, cumulative: earlier !== null, conduct: conductSummary }
 }
 
 export type ReportCardData = NonNullable<Awaited<ReturnType<typeof loadReportCard>>>

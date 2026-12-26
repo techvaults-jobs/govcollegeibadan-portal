@@ -135,6 +135,7 @@ model Student {
   visits            Visitor[]
   bookLoans         BookLoan[]
   homeworkDone      HomeworkDone[]
+  conduct           ConductRecord[]
   wallet            Wallet?
   attendance        Attendance[]
 
@@ -1054,4 +1055,31 @@ model HomeworkDone {
   doneAt     DateTime @default(now())
 
   @@unique([homeworkId, studentId])
+}
+
+enum ConductKind {
+  MERIT
+  INCIDENT
+}
+
+/// A merit or an incident. Points count for the student's house this term
+/// (merits add, incidents take away).
+model ConductRecord {
+  id           String      @id @default(cuid())
+  studentId    String
+  student      Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  termId       String?
+  kind         ConductKind
+  category     String
+  points       Int
+  description  String
+  /// For incidents: what was done about it (warning, detention, parents invited…).
+  sanction     String?
+  /// Whether the family was told (they can always see it in the portal).
+  familyTold   Boolean     @default(true)
+  recordedById String
+  createdAt    DateTime    @default(now())
+
+  @@index([studentId, createdAt])
+  @@index([termId, kind])
 }
