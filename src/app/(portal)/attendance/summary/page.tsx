@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Attendance Summary" }
 const FOLLOW_UP_BELOW = 0.9
 const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0)
 
-type Row = { classArmId: string | null; total: number; present: number; absent: number; late: number; excused: number; days: number }
+type Row = { classArmId: string | null; total: number; present: number; absent: number; late: number; excused: number }
 
 export default async function AttendanceSummaryPage({ searchParams }: { searchParams: Promise<{ term?: string; date?: string }> }) {
   const user = await requireCapability("attendance.mark")
@@ -68,8 +68,7 @@ export default async function AttendanceSummaryPage({ searchParams }: { searchPa
              (COUNT(*) FILTER (WHERE a.status IN ('PRESENT', 'LATE')))::int AS present,
              (COUNT(*) FILTER (WHERE a.status = 'ABSENT'))::int AS absent,
              (COUNT(*) FILTER (WHERE a.status = 'LATE'))::int AS late,
-             (COUNT(*) FILTER (WHERE a.status = 'EXCUSED'))::int AS excused,
-             COUNT(DISTINCT a.date)::int AS days
+             (COUNT(*) FILTER (WHERE a.status = 'EXCUSED'))::int AS excused
       FROM "Attendance" a JOIN "Student" s ON s.id = a."studentId"
       WHERE a."termId" = ${term.id}
       GROUP BY s."classArmId"`,

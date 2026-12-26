@@ -24,7 +24,8 @@
     "check:all": "tsx --conditions=react-server scripts/check-money.ts",
     "smoke": "node scripts/smoke-test.mjs",
     "deploy:build": "prisma validate && prisma generate && tsc --noEmit && eslint . --quiet && next build",
-    "deploy:start": "prisma generate && tsx scripts/schema-guard.ts apply && tsx --conditions=react-server prisma/seed.ts && next start -p ${PORT:-3000}"
+    "deploy:start": "prisma generate && tsx scripts/schema-guard.ts apply && tsx --conditions=react-server prisma/seed.ts && next start -p ${PORT:-3000}",
+    "check:access": "tsx scripts/check-access.ts"
   },
   "prisma": {
     "seed": "tsx --conditions=react-server prisma/seed.ts"

@@ -23,7 +23,7 @@ export const metadata: Metadata = { title: "Timetable" }
 type Params = { class?: string; edit?: string; view?: string }
 
 export default async function TimetablePage({ searchParams }: { searchParams: Promise<Params> }) {
-  const user = await requireCapability("students.view")
+  const user = await requireCapability("timetable.view")
   const params = await searchParams
   const manage = can(user.role, "timetable.manage")
   const [periods, arms] = await Promise.all([listPeriods(), prisma.classArm.findMany({ orderBy: [{ level: "asc" }, { arm: "asc" }] })])

@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
 import { can } from "@/lib/roles"
 import { getCurrentTerm } from "@/lib/terms"
+import { redirect } from "next/navigation"
+import { Pager } from "@/components/ui/pager"
 import { fullName } from "@/lib/utils"
 import { PageHeader, EmptyState, Stat } from "@/components/layout/page-header"
 import { UrlSelect, UrlSearch } from "@/components/forms/url-filters"
@@ -13,12 +15,24 @@ import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table
 
 export const metadata: Metadata = { title: "Resumption Check" }
 
-export default async function ClearancePage({ searchParams }: { searchParams: Promise<{ house?: string; q?: string; state?: string }> }) {
+const PAGE_SIZE = 100
+
+type Params = { house?: string; q?: string; state?: string; page?: string }
+
+export default async function ClearancePage({ searchParams }: { searchParams: Promise<Params> }) {
   const user = await requireCapability("hostel.view")
   const manage = can(user.role, "hostel.manage")
   const params = await searchParams
   const term = await getCurrentTerm()
   if (!term) return <EmptyState title="No current term" />
+  // A house master starts on their own house; "all" shows every house.
+  const ownHouse =
+    params.house === undefined && user.staffId
+      ? await prisma.house.findFirst({ where: { houseMasterId: user.staffId }, select: { id: true } })
+      : null
+  if (ownHouse) redirect(`/hostel/clearance?house=${ownHouse.id}`)
+  const houseId = params.house && params.house !== "all" ? params.house : undefined
+  const page = Math.max(1, Number(params.page) || 1)
 
   const [houses, itemCount, boarders] = await Promise.all([
     prisma.house.findMany({ orderBy: { name: "asc" } }),
@@ -27,7 +41,7 @@ export default async function ClearancePage({ searchParams }: { searchParams: Pr
       where: {
         isBoarder: true,
         status: "ACTIVE",
-        ...(params.house ? { houseId: params.house } : {}),
+        ...(houseId ? { houseId } : {}),
         ...(params.q
           ? {
               OR: [{ lastName: { contains: params.q, mode: "insensitive" } }, { admissionNo: { contains: params.q, mode: "insensitive" } }],
@@ -53,7 +67,8 @@ export default async function ClearancePage({ searchParams }: { searchParams: Pr
     const state = !paid ? "unpaid" : ticked >= itemCount ? "cleared" : ticked > 0 ? "partial" : "waiting"
     return { s, paid, ticked, state }
   })
-  const shown = params.state ? rows.filter((r) => r.state === params.state) : rows
+  const matching = params.state ? rows.filter((r) => r.state === params.state) : rows
+  const shown = matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   const count = (state: string) => rows.filter((r) => r.state === state).length
 
   return (
@@ -70,7 +85,11 @@ export default async function ClearancePage({ searchParams }: { searchParams: Pr
       </div>
       <div className="flex flex-wrap gap-2">
         <UrlSearch placeholder="Name or admission no." />
-        <UrlSelect name="house" placeholder="All houses" options={houses.map((h) => ({ value: h.id, label: h.name }))} />
+        <UrlSelect
+          name="house"
+          placeholder="All houses"
+          options={[{ value: "all", label: "All houses" }, ...houses.map((h) => ({ value: h.id, label: h.name }))]}
+        />
         <UrlSelect
           name="state"
           placeholder="Any state"
@@ -94,7 +113,7 @@ export default async function ClearancePage({ searchParams }: { searchParams: Pr
             </TR>
           </THead>
           <TBody>
-            {shown.length === 0 ? <EmptyRow colSpan={5}>No boarders match.</EmptyRow> : null}
+            {matching.length === 0 ? <EmptyRow colSpan={5}>No boarders match.</EmptyRow> : null}
             {shown.map(({ s, paid, ticked, state }) => (
               <TR key={s.id}>
                 <TD>
@@ -123,6 +142,7 @@ export default async function ClearancePage({ searchParams }: { searchParams: Pr
             ))}
           </TBody>
         </Table>
+        <Pager page={page} count={matching.length} pageSize={PAGE_SIZE} params={params} />
       </Card>
     </div>
   )

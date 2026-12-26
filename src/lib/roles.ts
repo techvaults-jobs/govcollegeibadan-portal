@@ -33,6 +33,7 @@ const CAPABILITIES = {
   "attendance.mark": ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"],
   "students.import": ["SUPER_ADMIN", "PRINCIPAL"],
   "timetable.manage": ["SUPER_ADMIN", "PRINCIPAL"],
+  "timetable.view": ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "HOUSE_MASTER"],
   "results.publish": ["SUPER_ADMIN", "PRINCIPAL"],
   "fees.view": ["SUPER_ADMIN", "PRINCIPAL", "BURSAR"],
   "fees.manage": ["SUPER_ADMIN", "BURSAR"],

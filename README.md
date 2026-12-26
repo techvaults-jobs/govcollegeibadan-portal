@@ -78,6 +78,7 @@ For online payments locally, put Paystack **test** keys in `.env`. Without keys,
 | `npm run dev` | Development server |
 | `npm run verify` | Types and lint |
 | `npm run check:all` | Money and rules checks against the database: payments credited once under a simultaneous callback and webhook, underpayments refused, webhook signatures, concurrent buttery charges, PIN lockout, daily limits, the hostel gate, grading and ties |
+| `npm run check:access` | Against a running portal with demo data (`BASE_URL=…`): every role reaches exactly the menu pages it is given and is turned away from all others |
 | `npm run schema:check` | Compares `prisma/schema.prisma` with the database and flags anything destructive |
 | `npm run release:check` | verify + schema check + production build |
 | `npm run db:seed` / `db:seed-demo` | Base records only / with demo data |
