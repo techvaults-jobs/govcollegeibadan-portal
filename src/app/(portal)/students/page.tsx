@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Plus, Upload } from "lucide-react"
+import { Plus, Upload, IdCard } from "lucide-react"
 import type { Prisma, StudentStatus } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
@@ -71,6 +71,13 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
               <Button asChild variant="outline">
                 <Link href="/students/import">
                   <Upload /> Import CSV
+                </Link>
+              </Button>
+            ) : null}
+            {can(user.role, "students.manage") ? (
+              <Button asChild variant="outline">
+                <Link href="/students/id-cards">
+                  <IdCard /> ID cards
                 </Link>
               </Button>
             ) : null}

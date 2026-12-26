@@ -59,7 +59,19 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
       <PageHeader
         title={fullName(student)}
         description={`${student.admissionNo} · ${student.classArm?.name ?? "No class"} · ${student.house?.name ?? "No"} House · ${student.isBoarder ? "Boarder" : "Day student"}`}
-        actions={<StatusBadge status={student.status} />}
+        actions={
+          <>
+            <StatusBadge status={student.status} />
+            {manage ? (
+              <Link
+                href={`/students/id-cards?student=${student.id}`}
+                className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-semibold hover:bg-muted"
+              >
+                Print ID card
+              </Link>
+            ) : null}
+          </>
+        }
       />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">

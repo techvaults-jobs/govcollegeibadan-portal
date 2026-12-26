@@ -13,7 +13,13 @@ export const dynamic = "force-dynamic"
 const naira = (kobo: number | null | undefined) => ((kobo ?? 0) / 100).toFixed(2)
 const when = (d: Date | null | undefined) => (d ? new Date(d.getTime() + 3600_000).toISOString().replace("T", " ").slice(0, 16) : "")
 
-const KINDS: Record<string, Capability> = { payments: "fees.view", invoices: "fees.view", debtors: "fees.view", students: "students.view" }
+const KINDS: Record<string, Capability> = {
+  payments: "fees.view",
+  invoices: "fees.view",
+  debtors: "fees.view",
+  students: "students.view",
+  broadsheet: "results.compile",
+}
 
 /**
  * Spreadsheet downloads for the bursary and the principal. Same permission as
@@ -126,6 +132,41 @@ export async function GET(request: Request, { params }: { params: Promise<{ kind
           g?.email,
         ]
       })
+    )
+  } else if (kind === "broadsheet") {
+    // Students down, subjects across, for one class and term. Form teachers: their own classes only.
+    const arm = await prisma.classArm.findUnique({ where: { id: url.searchParams.get("class") ?? "" } })
+    if (!term || !arm) return new Response("Choose a class and term", { status: 404 })
+    if (!can(user.role, "results.publish") && arm.formTeacherId !== user.staffId) {
+      await writeAudit({ userId: user.id, action: "DENIED", entityType: "Export", entityId: `broadsheet:${arm.name}`, success: false })
+      return new Response("Not allowed", { status: 403 })
+    }
+    const [reports, scores] = await Promise.all([
+      prisma.termReport.findMany({ where: { termId: term.id, classArmName: arm.name }, include: { student: true }, orderBy: { position: "asc" } }),
+      prisma.score.findMany({ where: { termId: term.id, student: { classArmId: arm.id }, total: { not: null } }, include: { subject: true } }),
+    ])
+    const subjects = [...new Map(scores.map((s) => [s.subjectId, s.subject])).values()].sort((a, b) => a.name.localeCompare(b.name))
+    const mark = new Map(scores.map((s) => [`${s.studentId}:${s.subjectId}`, s.total]))
+    const annual = term.name === "THIRD"
+    body = toCsv(
+      [
+        "Position",
+        "Admission no.",
+        "Student",
+        ...subjects.map((s) => s.name),
+        "Total",
+        "Average",
+        ...(annual ? ["Cumulative average", "Annual position", "Promotion"] : []),
+      ],
+      reports.map((r) => [
+        r.position,
+        r.student.admissionNo,
+        fullName(r.student),
+        ...subjects.map((s) => mark.get(`${r.studentId}:${s.id}`) ?? ""),
+        r.totalScore,
+        r.average.toFixed(2),
+        ...(annual ? [r.cumulativeAverage?.toFixed(2) ?? "", r.annualPosition ?? "", r.promotion ?? ""] : []),
+      ])
     )
   } else {
     const rows = await prisma.student.findMany({

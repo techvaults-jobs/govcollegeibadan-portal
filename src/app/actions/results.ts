@@ -1,5 +1,6 @@
 "use server"
 
+import { z } from "zod"
 import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
 import { assertCapability, ActionError, type CurrentUser } from "@/lib/session"
@@ -105,7 +106,7 @@ export async function compileReports(_: ActionState, form: FormData): Promise<Ac
 export async function saveReportComments(_: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const user = await assertCapability("results.compile")
-    const report = await prisma.termReport.findUniqueOrThrow({ where: { id: String(form.get("reportId")) }, include: { student: true } })
+    const report = await prisma.termReport.findUniqueOrThrow({ where: { id: String(form.get("reportId")) }, include: { student: true, term: true } })
     if (!report.student.classArmId) throw new ActionError("The student has no class.")
     await assertFormTeacher(user, report.student.classArmId)
 
@@ -123,6 +124,10 @@ export async function saveReportComments(_: ActionState, form: FormData): Promis
         formTeacherComment: text(form, "formTeacherComment") ?? null,
         // Only the principal writes the principal's remark.
         ...(can(user.role, "results.publish") ? { principalComment: text(form, "principalComment") ?? null } : {}),
+        // The promotion decision is the principal's, on the third-term card.
+        ...(can(user.role, "results.publish") && report.term.name === "THIRD" && form.get("promotion")
+          ? { promotion: z.enum(["PROMOTED", "PROMOTED_ON_TRIAL", "REPEAT", "GRADUATING"]).parse(form.get("promotion")) }
+          : {}),
         timesPresent: present != null && Number.isInteger(present) && present >= 0 ? present : null,
         traits,
       },

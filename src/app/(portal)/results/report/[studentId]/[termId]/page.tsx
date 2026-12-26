@@ -4,7 +4,7 @@ import { Printer } from "lucide-react"
 import { requireUser, canSeeStudent, familyStudentIds } from "@/lib/session"
 import { can } from "@/lib/roles"
 import { loadReportCard } from "@/lib/report-card"
-import { suggestedComment } from "@/lib/reports"
+import { PROMOTION_LABELS, suggestedComment } from "@/lib/reports"
 import { saveReportComments } from "@/app/actions/results"
 import { ReportCard } from "@/components/results/report-card"
 import { PrintButton } from "@/components/forms/print-button"
@@ -60,6 +60,22 @@ export default async function ReportCardPage({ params }: { params: Promise<{ stu
                 {isPrincipal ? (
                   <Field label="Principal's remark" htmlFor="pc">
                     <Textarea id="pc" name="principalComment" defaultValue={data.report.principalComment ?? ""} />
+                  </Field>
+                ) : null}
+                {isPrincipal && data.cumulative ? (
+                  <Field
+                    label="Promotion"
+                    htmlFor="promotion"
+                    hint={data.report.cumulativeAverage != null ? `Cumulative average ${data.report.cumulativeAverage.toFixed(1)}%` : undefined}
+                  >
+                    <Select id="promotion" name="promotion" defaultValue={data.report.promotion ?? ""}>
+                      <option value="">Not decided</option>
+                      {Object.entries(PROMOTION_LABELS).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </Select>
                   </Field>
                 ) : null}
                 <Field label={`Days present${data.report.term.daysOpened ? ` (of ${data.report.term.daysOpened})` : ""}`} htmlFor="tp">

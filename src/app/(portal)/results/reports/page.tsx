@@ -10,7 +10,9 @@ import { TermSelect, resolveTerm } from "@/components/fees/term-select"
 import { UrlSelect } from "@/components/forms/url-filters"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { Card } from "@/components/ui/card"
-import { StatusBadge } from "@/components/ui/badge"
+import { StatusBadge, Badge } from "@/components/ui/badge"
+import { PROMOTION_LABELS } from "@/lib/reports"
+import { ExportLink } from "@/components/forms/export-link"
 import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table"
 
 export const metadata: Metadata = { title: "Report Cards" }
@@ -71,16 +73,25 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   ])
   const byStudent = new Map(reports.map((r) => [r.studentId, r]))
   const published = reports.filter((r) => r.status === "PUBLISHED").length
+  const annual = term.name === "THIRD"
+  const repeating = reports.filter((r) => r.promotion === "REPEAT").length
+  const onTrial = reports.filter((r) => r.promotion === "PROMOTED_ON_TRIAL").length
   const ordered = [...students].sort((a, b) => (byStudent.get(a.id)?.position ?? 999) - (byStudent.get(b.id)?.position ?? 999))
 
   return (
     <div className="space-y-6">
       {header}
       {filters}
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${annual ? "xl:grid-cols-5" : "sm:grid-cols-3"}`}>
         <Stat label="Students" value={students.length} />
         <Stat label="Compiled" value={reports.length} tone="gold" />
         <Stat label="Published" value={published} tone="green" />
+        {annual ? (
+          <>
+            <Stat label="Promoted on trial" value={onTrial} tone="gold" />
+            <Stat label="To repeat" value={repeating} tone="maroon" />
+          </>
+        ) : null}
       </div>
       <div className="flex flex-wrap gap-2">
         <ActionForm action={compileReports}>
@@ -90,6 +101,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             {reports.length ? "Recompile from latest scores" : "Compile report cards"}
           </SubmitButton>
         </ActionForm>
+        {reports.length ? <ExportLink href={`/api/export/broadsheet?term=${term.id}&class=${arm.id}`}>Broadsheet (CSV)</ExportLink> : null}
         {isPrincipal && reports.length ? (
           <ActionForm
             action={setReportsPublished}
@@ -129,6 +141,13 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                 <TH className="text-right">Subjects</TH>
                 <TH className="text-right">Total</TH>
                 <TH className="text-right">Average</TH>
+                {annual ? (
+                  <>
+                    <TH className="text-right">Cum. avg</TH>
+                    <TH className="text-right">Annual pos.</TH>
+                    <TH>Promotion</TH>
+                  </>
+                ) : null}
                 <TH>Remarks</TH>
                 <TH>Status</TH>
               </TR>
@@ -152,6 +171,21 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                     <TD className="text-right">{r?.subjectsTaken ?? "—"}</TD>
                     <TD className="text-right">{r?.totalScore ?? "—"}</TD>
                     <TD className="text-right font-semibold">{r ? `${r.average.toFixed(2)}%` : "—"}</TD>
+                    {annual ? (
+                      <>
+                        <TD className="text-right font-semibold">{r?.cumulativeAverage != null ? `${r.cumulativeAverage.toFixed(2)}%` : "—"}</TD>
+                        <TD className="text-right">{r?.annualPosition ? ordinal(r.annualPosition) : "—"}</TD>
+                        <TD>
+                          {r?.promotion ? (
+                            <Badge variant={r.promotion === "REPEAT" ? "danger" : r.promotion === "PROMOTED_ON_TRIAL" ? "warning" : "success"}>
+                              {PROMOTION_LABELS[r.promotion]}
+                            </Badge>
+                          ) : (
+                            "—"
+                          )}
+                        </TD>
+                      </>
+                    ) : null}
                     <TD className="text-xs">
                       {r
                         ? (r.formTeacherComment ? "✓ Teacher" : "✗ Teacher") + (r.principalComment ? " · ✓ Principal" : " · ✗ Principal")
@@ -161,7 +195,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                   </TR>
                 )
               })}
-              {ordered.length === 0 ? <EmptyRow colSpan={7}>No students in this class.</EmptyRow> : null}
+              {ordered.length === 0 ? <EmptyRow colSpan={annual ? 10 : 7}>No students in this class.</EmptyRow> : null}
             </TBody>
           </Table>
         </Card>

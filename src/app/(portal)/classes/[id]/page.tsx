@@ -122,7 +122,8 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
             <CardHeader>
               <CardTitle>End of session</CardTitle>
               <CardDescription>
-                {nextLevel ? "Move every active student up to the next class." : "Graduate every active student in this class."}
+                {nextLevel ? "Move every active student up to the next class." : "Graduate every active student in this class."} Students whose
+                third-term report says &ldquo;to repeat&rdquo; stay in {arm.name}.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -130,8 +131,8 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
                 action={promoteClass}
                 confirm={
                   nextLevel
-                    ? `Promote all ${arm.students.length} students of ${arm.name}?`
-                    : `Graduate all ${arm.students.length} students of ${arm.name}? Their logins will close.`
+                    ? `Promote the students of ${arm.name}? Anyone marked to repeat stays behind.`
+                    : `Graduate the students of ${arm.name}? Their logins will close. Anyone marked to repeat stays.`
                 }
                 className="flex gap-2"
               >

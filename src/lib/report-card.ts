@@ -44,7 +44,27 @@ export async function loadReportCard(studentId: string, termId: string) {
       takers: totals.length,
     }
   })
-  return { report, subjects }
+
+  // Third term: each subject's first- and second-term totals, for the cumulative columns.
+  let earlier: { first: Map<string, number>; second: Map<string, number> } | null = null
+  if (report.term.name === "THIRD") {
+    const past = await prisma.score.findMany({
+      where: { studentId, total: { not: null }, term: { sessionId: report.term.sessionId, name: { in: ["FIRST", "SECOND"] } } },
+      select: { subjectId: true, total: true, term: { select: { name: true } } },
+    })
+    earlier = {
+      first: new Map(past.filter((p) => p.term.name === "FIRST").map((p) => [p.subjectId, p.total ?? 0])),
+      second: new Map(past.filter((p) => p.term.name === "SECOND").map((p) => [p.subjectId, p.total ?? 0])),
+    }
+  }
+  const withHistory = subjects.map((s) => {
+    if (!earlier) return { ...s, firstTerm: null, secondTerm: null, cumulative: null }
+    const firstTerm = earlier.first.get(s.subjectId) ?? null
+    const secondTerm = earlier.second.get(s.subjectId) ?? null
+    const marks = [firstTerm, secondTerm, s.total].filter((m): m is number => m != null)
+    return { ...s, firstTerm, secondTerm, cumulative: marks.reduce((a, b) => a + b, 0) / marks.length }
+  })
+  return { report, subjects: withHistory, cumulative: earlier !== null }
 }
 
 export type ReportCardData = NonNullable<Awaited<ReturnType<typeof loadReportCard>>>

@@ -1,4 +1,5 @@
 import "server-only"
+import type { ClassLevel, PromotionDecision } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { rankWithTies } from "@/lib/grading"
 
@@ -65,7 +66,55 @@ export async function compileClassReports(termId: string, classArmId: string) {
       data: { timesPresent: row._count },
     })
   }
+
+  const term = await prisma.term.findUniqueOrThrow({ where: { id: termId } })
+  if (term.name === "THIRD") await compileCumulative(term, classArm.level, ranked.map((r) => r.studentId))
   return { compiled: ranked.length, withoutScores: students.length - ranked.length }
+}
+
+/** Promotion rule, applied as a suggestion the principal can change on each card. */
+export const PROMOTION_PASS = 50
+export const PROMOTION_TRIAL = 40
+
+export function suggestedPromotion(cumulativeAverage: number, level: ClassLevel): PromotionDecision {
+  if (level === "SSS3") return "GRADUATING"
+  if (cumulativeAverage >= PROMOTION_PASS) return "PROMOTED"
+  if (cumulativeAverage >= PROMOTION_TRIAL) return "PROMOTED_ON_TRIAL"
+  return "REPEAT"
+}
+
+export const PROMOTION_LABELS: Record<PromotionDecision, string> = {
+  PROMOTED: "Promoted",
+  PROMOTED_ON_TRIAL: "Promoted on trial",
+  REPEAT: "To repeat the class",
+  GRADUATING: "Graduating",
+}
+
+/**
+ * Third term: each student's cumulative average is the mean of their term
+ * averages this session (terms they have a report for), ranked across the
+ * class for the annual position. A promotion decision already set is kept.
+ */
+async function compileCumulative(term: { id: string; sessionId: string }, level: ClassLevel, studentIds: string[]) {
+  const reports = await prisma.termReport.findMany({
+    where: { studentId: { in: studentIds }, term: { sessionId: term.sessionId } },
+    select: { studentId: true, average: true },
+  })
+  const rows = studentIds.map((studentId) => {
+    const mine = reports.filter((r) => r.studentId === studentId)
+    return { studentId, average: Math.round((mine.reduce((sum, r) => sum + r.average, 0) / mine.length) * 100) / 100 }
+  })
+  const ranked = rankWithTies(rows)
+  for (const row of ranked) {
+    await prisma.termReport.update({
+      where: { studentId_termId: { studentId: row.studentId, termId: term.id } },
+      data: { cumulativeAverage: row.average, annualPosition: row.position },
+    })
+    await prisma.termReport.updateMany({
+      where: { studentId: row.studentId, termId: term.id, promotion: null },
+      data: { promotion: suggestedPromotion(row.average, level) },
+    })
+  }
 }
 
 /** A short form-teacher remark from the average, as a starting point the teacher can rewrite. */

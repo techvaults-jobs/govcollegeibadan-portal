@@ -4,12 +4,19 @@ import { TERM_LABELS } from "@/lib/terms"
 import { formatDate, fullName, ordinal } from "@/lib/utils"
 import type { ReportCardData } from "@/lib/report-card"
 
+const PROMOTION: Record<string, string> = {
+  PROMOTED: "Promoted to the next class",
+  PROMOTED_ON_TRIAL: "Promoted on trial",
+  REPEAT: "To repeat the class",
+  GRADUATING: "Graduating",
+}
+
 const TRAITS = ["Punctuality", "Neatness", "Honesty", "Politeness", "Attentiveness", "Leadership", "Sports", "Handwriting"]
 const RATING = ["", "Poor", "Fair", "Good", "Very good", "Excellent"]
 
 /** The termly report card, laid out for A4 and printed straight from the browser. */
 export function ReportCard({ data }: { data: ReportCardData }) {
-  const { report, subjects } = data
+  const { report, subjects, cumulative } = data
   const { student, term } = report
   const level = student.classArm?.level ?? "JSS1"
   const traits = (report.traits ?? {}) as Record<string, number>
@@ -44,10 +51,25 @@ export function ReportCard({ data }: { data: ReportCardData }) {
           value={report.timesPresent != null ? `${report.timesPresent}${term.daysOpened ? ` of ${term.daysOpened}` : ""} days` : "—"}
         />
         <Info label="Next term begins" value={formatDate(term.nextTermBegins)} />
+        {cumulative && report.cumulativeAverage != null ? (
+          <>
+            <Info label="Cumulative average" value={`${report.cumulativeAverage.toFixed(2)}%`} />
+            <Info label="Annual position" value={report.annualPosition ? `${ordinal(report.annualPosition)} of ${report.classSize}` : "—"} />
+          </>
+        ) : null}
       </section>
+      {cumulative && report.promotion ? (
+        <p
+          className={`border-b px-4 py-2 text-center font-heading text-sm font-bold uppercase tracking-wide sm:px-6 ${
+            report.promotion === "REPEAT" ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800"
+          }`}
+        >
+          Promotion: {PROMOTION[report.promotion]}
+        </p>
+      ) : null}
 
       <section className="overflow-x-auto px-4 py-4 sm:px-6">
-        <table className="w-full min-w-[640px] border-collapse text-center print:min-w-0">
+        <table className={`w-full ${cumulative ? "min-w-[820px]" : "min-w-[640px]"} border-collapse text-center print:min-w-0`}>
           <thead>
             <tr className="bg-navy-50 text-[11px] uppercase text-navy">
               <th className="border px-2 py-1.5 text-left">Subject</th>
@@ -60,6 +82,13 @@ export function ReportCard({ data }: { data: ReportCardData }) {
               <th className="border px-1">High</th>
               <th className="border px-1">Low</th>
               <th className="border px-1">Pos.</th>
+              {cumulative ? (
+                <>
+                  <th className="border bg-gold-50 px-1">1st term</th>
+                  <th className="border bg-gold-50 px-1">2nd term</th>
+                  <th className="border bg-gold-50 px-1">Cum. avg</th>
+                </>
+              ) : null}
               <th className="border px-2 text-left">Remark</th>
             </tr>
           </thead>
@@ -76,6 +105,13 @@ export function ReportCard({ data }: { data: ReportCardData }) {
                 <td className="border">{s.highest}</td>
                 <td className="border">{s.lowest}</td>
                 <td className="border">{s.position ? ordinal(s.position) : "—"}</td>
+                {cumulative ? (
+                  <>
+                    <td className="border bg-gold-50/40">{s.firstTerm ?? "—"}</td>
+                    <td className="border bg-gold-50/40">{s.secondTerm ?? "—"}</td>
+                    <td className="border bg-gold-50/40 font-bold">{s.cumulative != null ? s.cumulative.toFixed(1) : "—"}</td>
+                  </>
+                ) : null}
                 <td className="border px-2 text-left">{s.remark}</td>
               </tr>
             ))}

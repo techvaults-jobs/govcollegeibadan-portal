@@ -369,15 +369,20 @@ const NEXT_LEVEL: Record<ClassLevel, ClassLevel | null> = {
 
 /**
  * End of session: moves every active student in a class to the class they go
- * up to. SSS 3 students graduate (and their logins close). Students who repeat
- * are moved back by hand from their own page afterwards.
+ * up to. SSS 3 students graduate (and their logins close). Students whose
+ * third-term report says REPEAT stay in the class.
  */
 export async function promoteClass(_: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const user = await assertCapability("classes.manage")
     const from = await prisma.classArm.findUniqueOrThrow({ where: { id: String(form.get("classArmId")) } })
     const nextLevel = NEXT_LEVEL[from.level]
-    const where: Prisma.StudentWhereInput = { classArmId: from.id, status: "ACTIVE" }
+    const third = await prisma.term.findFirst({ where: { name: "THIRD", session: { isCurrent: true } } })
+    const repeaters = third
+      ? (await prisma.termReport.findMany({ where: { termId: third.id, promotion: "REPEAT", student: { classArmId: from.id } }, select: { studentId: true } })).map((r) => r.studentId)
+      : []
+    const where: Prisma.StudentWhereInput = { classArmId: from.id, status: "ACTIVE", id: { notIn: repeaters } }
+    const staying = repeaters.length ? ` ${repeaters.length} repeating ${from.name}.` : ""
     if (!nextLevel) {
       const students = await prisma.student.findMany({ where, select: { userId: true } })
       const done = await prisma.student.updateMany({ where, data: { status: "GRADUATED" } })
@@ -387,7 +392,7 @@ export async function promoteClass(_: ActionState, form: FormData): Promise<Acti
       })
       await writeAudit({ userId: user.id, action: "UPDATE", entityType: "ClassArm", entityId: from.id, detail: { graduated: done.count } })
       revalidatePath("/classes")
-      return ok(`${done.count} students of ${from.name} graduated.`)
+      return ok(`${done.count} students of ${from.name} graduated.${staying}`)
     }
     const toId = text(form, "toClassArmId")
     const to = toId
@@ -400,10 +405,10 @@ export async function promoteClass(_: ActionState, form: FormData): Promise<Acti
       action: "UPDATE",
       entityType: "ClassArm",
       entityId: from.id,
-      detail: { promotedTo: to.name, count: moved.count },
+      detail: { promotedTo: to.name, count: moved.count, repeating: repeaters.length },
     })
     revalidatePath("/classes")
-    return ok(`${moved.count} students moved from ${from.name} to ${to.name}.`)
+    return ok(`${moved.count} students moved from ${from.name} to ${to.name}.${staying}`)
   })
 }
 

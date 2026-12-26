@@ -18,6 +18,7 @@ import { validWebhookSignature } from "../src/lib/paystack"
 import { gradeFor, rankWithTies, scoreRow } from "../src/lib/grading"
 import { saveClassTimetable } from "../src/lib/timetable"
 import { isOverdue } from "../src/lib/utils"
+import { suggestedPromotion } from "../src/lib/reports"
 
 if (process.env.NODE_ENV === "production") {
   console.error("check-money refuses to run with NODE_ENV=production.")
@@ -356,6 +357,12 @@ async function main() {
       "just after midnight in Lagos counts as the new day",
       isOverdue({ status: "UNPAID", dueDate: day("2027-01-15") }, new Date("2027-01-15T23:30:00Z"))
     )
+
+    console.log("\nPromotion")
+    check("a cumulative average of 50 is promoted", suggestedPromotion(50, "JSS2") === "PROMOTED")
+    check("45 is promoted on trial", suggestedPromotion(45, "SSS1") === "PROMOTED_ON_TRIAL")
+    check("39.9 repeats the class", suggestedPromotion(39.9, "JSS1") === "REPEAT")
+    check("SSS 3 graduates whatever the average", suggestedPromotion(20, "SSS3") === "GRADUATING")
 
     console.log("\nFees and grading")
     check(
