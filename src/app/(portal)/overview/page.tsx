@@ -305,7 +305,7 @@ export default async function OverviewPage() {
               {onLeave ? (
                 <>
                   {" · "}
-                  <Link href="/leave" className="text-secondary hover:underline">
+                  <Link href="/leave" className="text-secondary underline underline-offset-2">
                     {onLeave} on leave today
                   </Link>
                 </>

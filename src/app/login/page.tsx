@@ -12,7 +12,7 @@ export default async function LoginPage() {
   if (await getCurrentUser()) redirect("/dashboard")
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="relative hidden lg:block">
+      <div className="relative hidden lg:block" role="complementary" aria-label="About the school">
         <Image src="/brand/campus.jpg" alt="Government College Ibadan campus" fill className="object-cover" priority sizes="50vw" />
         <div className="absolute inset-0 bg-gradient-to-t from-navy-900/95 via-navy/70 to-maroon/40" />
         <div className="absolute inset-x-0 bottom-0 p-12 text-white">
@@ -24,7 +24,7 @@ export default async function LoginPage() {
           </p>
         </div>
       </div>
-      <div className="flex flex-col justify-center px-6 py-12 sm:px-12">
+      <main className="flex flex-col justify-center px-6 py-12 sm:px-12">
         <div className="mx-auto w-full max-w-sm">
           <Brand />
           <h1 className="gold-rule mt-10 text-3xl font-bold text-navy">Sign in to the portal</h1>
@@ -40,7 +40,7 @@ export default async function LoginPage() {
             .
           </p>
         </div>
-      </div>
+      </main>
     </div>
   )
 }

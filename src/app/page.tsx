@@ -38,7 +38,7 @@ export default async function HomePage() {
   return (
     <div className="min-h-screen bg-background">
       {/* Top bar, as on governmentcollegeibadan.com */}
-      <div className="bg-navy text-white">
+      <div className="bg-navy text-white" role="complementary" aria-label="Contact">
         <div className="container flex h-10 items-center justify-between text-xs">
           <span className="hidden items-center gap-2 sm:flex">
             <Mail className="h-3.5 w-3.5 text-gold" /> governmentcollegeibadan@gmail.com
@@ -63,57 +63,59 @@ export default async function HomePage() {
         </div>
       </header>
 
-      <section className="relative overflow-hidden">
-        <Image src="/brand/campus.jpg" alt="Government College Ibadan" fill className="object-cover" priority sizes="100vw" />
-        <div className="absolute inset-0 bg-gradient-to-r from-navy-900/95 via-navy/85 to-maroon/60" />
-        <div className="container relative py-20 text-white sm:py-28">
-          <p className="font-display text-xs font-bold uppercase tracking-[0.3em] text-gold">Learning to Serve · Founded AD 1929</p>
-          <h1 className="mt-4 max-w-2xl font-heading text-4xl font-bold leading-tight sm:text-5xl">
-            Welcome to the Government College Ibadan Portal
-          </h1>
-          <p className="mt-5 max-w-xl text-lg text-white/85">
-            One place for parents, students and staff: fees and levies, results, boarding, the school store and the buttery card.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button asChild size="lg">
-              <Link href={user ? "/dashboard" : "/login"}>
-                {user ? "Go to my dashboard" : "Sign in to the portal"} <ArrowRight />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="gold">
-              <Link href={user ? "/my/fees" : "/login?callbackUrl=/my/fees"}>Pay school fees</Link>
-            </Button>
-          </div>
-        </div>
-      </section>
-
-      <div className="h-2 bg-gold" />
-
-      <section className="container py-16">
-        <h2 className="gold-rule text-3xl font-bold text-navy">What you can do here</h2>
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {SERVICES.map((service) => (
-            <div key={service.title} className="surface-card p-6">
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-maroon text-white">
-                <service.icon className="h-5 w-5" />
-              </span>
-              <h3 className="mt-4 text-xl font-bold text-navy">{service.title}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{service.body}</p>
+      <main>
+        <section className="relative overflow-hidden">
+          <Image src="/brand/campus.jpg" alt="Government College Ibadan" fill className="object-cover" priority sizes="100vw" />
+          <div className="absolute inset-0 bg-gradient-to-r from-navy-900/95 via-navy/85 to-maroon/60" />
+          <div className="container relative py-20 text-white sm:py-28">
+            <p className="font-display text-xs font-bold uppercase tracking-[0.3em] text-gold">Learning to Serve · Founded AD 1929</p>
+            <h1 className="mt-4 max-w-2xl font-heading text-4xl font-bold leading-tight sm:text-5xl">
+              Welcome to the Government College Ibadan Portal
+            </h1>
+            <p className="mt-5 max-w-xl text-lg text-white/85">
+              One place for parents, students and staff: fees and levies, results, boarding, the school store and the buttery card.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button asChild size="lg">
+                <Link href={user ? "/dashboard" : "/login"}>
+                  {user ? "Go to my dashboard" : "Sign in to the portal"} <ArrowRight />
+                </Link>
+              </Button>
+              <Button asChild size="lg" variant="gold">
+                <Link href={user ? "/my/fees" : "/login?callbackUrl=/my/fees"}>Pay school fees</Link>
+              </Button>
             </div>
-          ))}
-          <div className="surface-card flex flex-col justify-between bg-navy p-6 text-white">
-            <div>
-              <h3 className="text-xl font-bold">Need help?</h3>
-              <p className="mt-2 text-sm text-white/80">
-                For logins, payment questions or a lost buttery card, contact the bursary or the ICT office.
-              </p>
-            </div>
-            <a href="tel:08067833588" className="mt-4 inline-flex items-center gap-2 font-semibold text-gold">
-              <Phone className="h-4 w-4" /> 0806 783 3588
-            </a>
           </div>
-        </div>
-      </section>
+        </section>
+
+        <div className="h-2 bg-gold" />
+
+        <section className="container py-16">
+          <h2 className="gold-rule text-3xl font-bold text-navy">What you can do here</h2>
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {SERVICES.map((service) => (
+              <div key={service.title} className="surface-card p-6">
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-maroon text-white">
+                  <service.icon className="h-5 w-5" />
+                </span>
+                <h3 className="mt-4 text-xl font-bold text-navy">{service.title}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{service.body}</p>
+              </div>
+            ))}
+            <div className="surface-card flex flex-col justify-between bg-navy p-6 text-white">
+              <div>
+                <h3 className="text-xl font-bold">Need help?</h3>
+                <p className="mt-2 text-sm text-white/80">
+                  For logins, payment questions or a lost buttery card, contact the bursary or the ICT office.
+                </p>
+              </div>
+              <a href="tel:08067833588" className="mt-4 inline-flex items-center gap-2 font-semibold text-gold">
+                <Phone className="h-4 w-4" /> 0806 783 3588
+              </a>
+            </div>
+          </div>
+        </section>
+      </main>
 
       <footer className="bg-navy-900 text-white/80">
         <div className="container grid gap-8 py-12 sm:grid-cols-3">
@@ -161,7 +163,7 @@ export default async function HomePage() {
             </ul>
           </div>
         </div>
-        <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">
+        <div className="border-t border-white/10 py-4 text-center text-xs text-white/75">
           © {new Date().getFullYear()} Government College Ibadan. All rights reserved. · Portal by Techvaults
         </div>
       </footer>

@@ -109,3 +109,17 @@ export function workingDays(start: Date, end: Date) {
   }
   return days
 }
+
+/**
+ * Text colour that reads on a given background (WCAG contrast): white on dark
+ * colours, the school's ink on light ones, e.g. on Carr House orange.
+ */
+export function readableOn(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  // Contrast with white is (1.05)/(L+0.05); with ink #001938 (L≈0.0095) it is (L+0.05)/0.0595.
+  return 1.05 / (luminance + 0.05) >= (luminance + 0.05) / 0.0595 ? "#ffffff" : "#001938"
+}

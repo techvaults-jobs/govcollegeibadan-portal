@@ -5,7 +5,18 @@ import { prisma } from "@/lib/prisma"
 import { requireUser, familyStudentIds, type CurrentUser } from "@/lib/session"
 import { getCurrentTerm, TERM_LABELS } from "@/lib/terms"
 import { can } from "@/lib/roles"
-import { formatDate, formatDateTime, fullName, isOverdue, lagosToday, naira, ordinal, schoolDay, startOfLagosDay } from "@/lib/utils"
+import {
+  formatDate,
+  formatDateTime,
+  fullName,
+  isOverdue,
+  lagosToday,
+  naira,
+  ordinal,
+  schoolDay,
+  startOfLagosDay,
+  readableOn,
+} from "@/lib/utils"
 import { lagosClock, lagosWeekday, listPeriods, teacherSlots } from "@/lib/timetable"
 import { calendarEntries, CATEGORY_LABELS } from "@/lib/calendar"
 import { SetupChecklist } from "@/components/dashboard/setup-checklist"
@@ -485,7 +496,7 @@ async function FamilyDashboard({ user }: { user: CurrentUser }) {
               {child.house ? (
                 <span
                   className="ml-auto rounded-full px-2.5 py-1 text-xs font-semibold"
-                  style={{ backgroundColor: child.house.colour, color: "white" }}
+                  style={{ backgroundColor: child.house.colour, color: readableOn(child.house.colour) }}
                 >
                   {child.house.name}
                 </span>

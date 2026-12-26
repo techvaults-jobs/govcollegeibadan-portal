@@ -67,14 +67,14 @@ export function SidebarNav({ role, onNavigate }: { role: UserRole; onNavigate?: 
             {canFold ? (
               <button
                 onClick={() => !holdsActive && toggle(section.title, folded)}
-                className="group mb-1 flex w-full items-center justify-between rounded px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/45 hover:text-white/70"
+                className="group mb-1 flex w-full items-center justify-between rounded px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70 hover:text-white"
                 aria-expanded={open}
               >
                 {section.title}
                 {holdsActive ? null : <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", !open && "-rotate-90")} />}
               </button>
             ) : (
-              <p className="mb-1 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/45">{section.title}</p>
+              <p className="mb-1 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">{section.title}</p>
             )}
             {open ? (
               <ul className="flex flex-col gap-0.5">

@@ -31,15 +31,20 @@ export function TR({ className, ...props }: React.HTMLAttributes<HTMLTableRowEle
   return <tr className={cn("border-b transition-colors hover:bg-muted/40", className)} {...props} />
 }
 
-export function TH({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
+export function TH({ className, children, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
+  // A column of buttons has no visible heading; screen readers still need one, phone cards do not.
+  const empty = children === undefined || children === null || children === ""
   return (
     <th
+      data-label={empty ? "" : undefined}
       className={cn(
         "h-10 whitespace-nowrap px-3 text-left align-middle text-xs font-semibold uppercase tracking-wide text-navy",
         className
       )}
       {...props}
-    />
+    >
+      {empty ? <span className="sr-only">Actions</span> : children}
+    </th>
   )
 }
 

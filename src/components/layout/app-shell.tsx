@@ -41,6 +41,12 @@ export function AppShell({ user, termLabel, unread, recent, children }: Props) {
 
   return (
     <div className="min-h-screen lg:pl-64">
+      <a
+        href="#main"
+        className="sr-only z-[70] rounded-md bg-maroon px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+      >
+        Skip to main content
+      </a>
       {/* Sidebar: navy like the school site's top bar, with the gold rule on the active link. */}
       <aside className="no-print fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-navy lg:flex">
         <div className="border-b border-white/10 px-5 py-4">
@@ -49,7 +55,7 @@ export function AppShell({ user, termLabel, unread, recent, children }: Props) {
         <div className="flex-1 overflow-y-auto">
           <SidebarNav role={user.role} />
         </div>
-        <p className="border-t border-white/10 px-5 py-3 text-[11px] italic text-white/50">Learning to Serve · Est. 1929</p>
+        <p className="border-t border-white/10 px-5 py-3 text-[11px] italic text-white/75">Learning to Serve · Est. 1929</p>
       </aside>
 
       {/* Phone and tablet drawer */}
@@ -116,7 +122,7 @@ export function AppShell({ user, termLabel, unread, recent, children }: Props) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1600px] px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-6">
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1600px] outline-none px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-6">
         <div className="mb-4 lg:hidden">
           <InstallPrompt />
         </div>
