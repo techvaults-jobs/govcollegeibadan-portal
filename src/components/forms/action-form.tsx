@@ -97,8 +97,9 @@ export function ActionForm({ action, children, className, resetOnSuccess, onSucc
           throw error
         }
       }
-      // Login details are shown in their own dialog, not repeated in a toast.
-      if (result?.ok && !inlineResult) toast.success(result.message)
+      // Login details go to the app-wide dialog (it outlives this form, which a refresh may remove), not a toast.
+      if (result?.ok && inlineResult) showCredentials(result.message)
+      else if (result?.ok) toast.success(result.message)
       else if (result) toast.error(result.message)
       submitted.current = form
       return result
@@ -184,7 +185,6 @@ export function ActionForm({ action, children, className, resetOnSuccess, onSucc
           ) : null}
         </Dialog>
       ) : null}
-      {inlineResult ? <CredentialsDialog state={state} /> : null}
     </form>
   )
 }
@@ -199,22 +199,33 @@ export function SubmitButton({ children, pendingText, ...props }: ButtonProps & 
   )
 }
 
-/** New login details, shown once in a dialog so they can be copied or written down before closing. */
-function CredentialsDialog({ state }: { state: ActionState }) {
-  const [closedAt, setClosedAt] = useState<number | null>(null)
+const CREDENTIALS = "gci:credentials"
+
+/** Hand login details to the app-wide dialog. */
+function showCredentials(message: string) {
+  window.dispatchEvent(new CustomEvent(CREDENTIALS, { detail: message }))
+}
+
+/**
+ * New login details, shown once in a dialog so they can be copied or written
+ * down before closing. Mounted once for the whole app, so it stays open even
+ * when the form that produced them disappears after a refresh (e.g. enrolling
+ * an applicant removes the Enrol card).
+ */
+export function CredentialsHost() {
+  const [message, setMessage] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
-  const open = Boolean(state?.ok && state.at !== closedAt)
+  useEffect(() => {
+    const show = (event: Event) => {
+      setMessage((event as CustomEvent<string>).detail)
+      setCopied(false)
+    }
+    window.addEventListener(CREDENTIALS, show)
+    return () => window.removeEventListener(CREDENTIALS, show)
+  }, [])
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next && state) {
-          setClosedAt(state.at)
-          setCopied(false)
-        }
-      }}
-    >
-      {open && state ? (
+    <Dialog open={message !== null} onOpenChange={(open) => !open && setMessage(null)}>
+      {message !== null ? (
         <DialogContent
           size="sm"
           tone="success"
@@ -228,7 +239,7 @@ function CredentialsDialog({ state }: { state: ActionState }) {
                 variant="outline"
                 onClick={async () => {
                   try {
-                    await navigator.clipboard.writeText(state.message)
+                    await navigator.clipboard.writeText(message)
                     setCopied(true)
                   } catch {
                     toast.error("Could not copy. Select the text and copy it instead.")
@@ -244,7 +255,7 @@ function CredentialsDialog({ state }: { state: ActionState }) {
           }
         >
           <pre className="select-all whitespace-pre-wrap break-words rounded-md border border-emerald-200 bg-emerald-50 px-3 py-3 font-mono text-sm text-emerald-900">
-            {state.message}
+            {message}
           </pre>
           <p className="mt-3 text-xs text-muted-foreground">Hand them over in person or by a private message, never on a group chat.</p>
         </DialogContent>

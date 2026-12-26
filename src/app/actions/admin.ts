@@ -10,7 +10,8 @@ import { can, isStaffRole } from "@/lib/roles"
 import { runAction, ok, fail, text } from "@/lib/actions"
 import type { ActionState } from "@/lib/action-state"
 import { writeAudit } from "@/lib/audit"
-import { hash, nextAdmissionNo, tempPassword } from "@/lib/accounts"
+import { hash, tempPassword } from "@/lib/accounts"
+import { enrolStudent } from "@/lib/enrol"
 
 const email = z
   .string()
@@ -44,72 +45,23 @@ export async function createStudent(_: ActionState, form: FormData): Promise<Act
       classArmId: text(form, "classArmId"),
       houseId: text(form, "houseId"),
     })
-    const admissionNo = (text(form, "admissionNo") ?? (await nextAdmissionNo())).toUpperCase()
     const dob = text(form, "dateOfBirth")
-    const existingParentEmail = text(form, "parentEmail")?.toLowerCase()
-    const newParentName = text(form, "parentName")
-
-    const studentPassword = tempPassword()
-    let parentPassword: string | null = null
-    let parentId: string | null = null
-
-    if (existingParentEmail) {
-      const parentUser = await prisma.user.findUnique({ where: { email: existingParentEmail }, include: { parent: true } })
-      if (parentUser?.parent) parentId = parentUser.parent.id
-      else if (parentUser) return fail(`${existingParentEmail} belongs to a staff login, not a parent.`)
-      else if (!newParentName) return fail("No parent with that email yet. Fill in the parent's name to create their login.")
-    }
-
-    const student = await prisma.$transaction(async (tx) => {
-      if (!parentId && newParentName && existingParentEmail) {
-        parentPassword = tempPassword()
-        const parentUser = await tx.user.create({
-          data: {
-            email: existingParentEmail,
-            name: newParentName,
-            phone: text(form, "parentPhone"),
-            role: "PARENT",
-            password: await hash(parentPassword),
-            mustChangePassword: true,
-            parent: { create: {} },
-          },
-          include: { parent: true },
-        })
-        parentId = parentUser.parent!.id
-      }
-      const login = await tx.user.create({
-        data: {
-          username: admissionNo.toLowerCase(),
-          name: `${data.firstName} ${data.lastName}`,
-          role: "STUDENT",
-          password: await hash(studentPassword),
-          mustChangePassword: true,
-        },
-      })
-      return tx.student.create({
-        data: {
-          ...data,
-          houseId: data.houseId || null,
-          admissionNo,
-          userId: login.id,
-          isBoarder: form.get("isBoarder") === "on",
-          dateOfBirth: dob ? new Date(dob) : null,
-          stateOfOrigin: text(form, "stateOfOrigin"),
-          ...(parentId
-            ? { guardians: { create: { parentId, relationship: text(form, "relationship") ?? "Parent", isPrimary: true } } }
-            : {}),
-        },
-      })
+    const { student, admissionNo, summary } = await enrolStudent({
+      ...data,
+      isBoarder: form.get("isBoarder") === "on",
+      dateOfBirth: dob ? new Date(dob) : null,
+      stateOfOrigin: text(form, "stateOfOrigin"),
+      admissionNo: text(form, "admissionNo"),
+      parent: {
+        email: text(form, "parentEmail"),
+        name: text(form, "parentName"),
+        phone: text(form, "parentPhone"),
+        relationship: text(form, "relationship"),
+      },
     })
     await writeAudit({ userId: user.id, action: "CREATE", entityType: "Student", entityId: student.id, detail: { admissionNo } })
     revalidatePath("/students")
-    const lines = [
-      `${data.firstName} ${data.lastName} admitted as ${admissionNo}.`,
-      `Student login: ${admissionNo.toLowerCase()} / ${studentPassword}`,
-    ]
-    if (parentPassword) lines.push(`Parent login: ${existingParentEmail} / ${parentPassword}`)
-    else if (parentId) lines.push(`Linked to existing parent ${existingParentEmail}.`)
-    return ok(lines.join("\n"), { studentId: student.id })
+    return ok(summary, { studentId: student.id })
   })
 }
 

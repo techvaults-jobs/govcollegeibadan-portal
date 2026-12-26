@@ -56,6 +56,9 @@ export default async function HomePage() {
             <Button asChild variant="ghost" className="hidden sm:inline-flex">
               <a href="https://governmentcollegeibadan.com/">Main website</a>
             </Button>
+            <Button asChild variant="outline" className="hidden sm:inline-flex">
+              <Link href="/apply">Apply for admission</Link>
+            </Button>
             <Button asChild>
               <Link href={user ? "/dashboard" : "/login"}>{user ? "Open portal" : "Sign in"}</Link>
             </Button>

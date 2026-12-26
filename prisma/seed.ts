@@ -1182,6 +1182,45 @@ async function seedDemoExtras() {
     console.log("✔ Demo conduct records")
   }
 
+  if ((await prisma.application.count()) === 0) {
+    const day = (offset: number) => new Date(Date.now() + offset * 86_400_000)
+    const apps: [
+      string,
+      string,
+      "MALE" | "FEMALE",
+      string,
+      "SUBMITTED" | "SHORTLISTED" | "EXAM_TAKEN" | "ADMITTED" | "WAITLISTED",
+      number | null,
+    ][] = [
+      ["Toluwalase", "Adebanjo", "MALE", "08031110001", "SUBMITTED", null],
+      ["Ifeoluwa", "Ogunyemi", "FEMALE", "08031110002", "SUBMITTED", null],
+      ["Chidera", "Nnaji", "FEMALE", "08031110003", "SHORTLISTED", null],
+      ["Babajide", "Ojo", "MALE", "08031110004", "EXAM_TAKEN", 71],
+      ["Oluwaseyi", "Akintola", "MALE", "08031110005", "ADMITTED", 84],
+      ["Zainab", "Bello", "FEMALE", "08031110006", "WAITLISTED", 58],
+    ]
+    await prisma.application.createMany({
+      data: apps.map(([firstName, lastName, gender, parentPhone, status, score], i) => ({
+        number: docNumber("APP"),
+        firstName,
+        lastName,
+        gender,
+        dateOfBirth: new Date(Date.UTC(2015, i, 10 + i)),
+        level: "JSS1" as const,
+        currentSchool: "Ibadan Model Primary School",
+        boarder: i % 2 === 0,
+        parentName: `Mr ${lastName}`,
+        parentPhone,
+        status,
+        score,
+        examAt: status === "SUBMITTED" ? null : day(status === "SHORTLISTED" ? 12 : -5),
+        examVenue: status === "SUBMITTED" ? null : "School hall, Government College Ibadan",
+        createdAt: day(-20 + i),
+      })),
+    })
+    console.log("✔ Demo admission applications")
+  }
+
   if ((await prisma.attendance.count()) === 0) {
     const first = await prisma.term.findFirst({ where: { name: "FIRST", session: { isCurrent: true } } })
     const marker = await prisma.user.findUnique({ where: { email: "teacher@gci.demo" } })

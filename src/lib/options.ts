@@ -95,3 +95,24 @@ export const INCIDENT_CATEGORIES = [
   "Other",
 ] as const
 export const SANCTIONS = ["Verbal warning", "Written warning", "Detention", "Manual labour", "Parents invited", "Suspension"] as const
+
+export const APPLICATION_LABELS = {
+  SUBMITTED: "Received",
+  SHORTLISTED: "Invited to the entrance exam",
+  EXAM_TAKEN: "Exam taken",
+  ADMITTED: "Offered admission",
+  WAITLISTED: "On the waiting list",
+  NOT_ADMITTED: "Not offered admission",
+  ENROLLED: "Enrolled",
+  WITHDRAWN: "Withdrawn",
+} as const
+export const APPLICATION_TONE = {
+  SUBMITTED: "muted",
+  SHORTLISTED: "default",
+  EXAM_TAKEN: "gold",
+  ADMITTED: "success",
+  WAITLISTED: "warning",
+  NOT_ADMITTED: "danger",
+  ENROLLED: "success",
+  WITHDRAWN: "muted",
+} as const

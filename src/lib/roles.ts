@@ -35,6 +35,7 @@ const CAPABILITIES = {
   "homework.set": ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"],
   "conduct.record": ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "HOUSE_MASTER"],
   "students.import": ["SUPER_ADMIN", "PRINCIPAL"],
+  "admissions.manage": ["SUPER_ADMIN", "PRINCIPAL"],
   "timetable.manage": ["SUPER_ADMIN", "PRINCIPAL"],
   "timetable.view": ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "HOUSE_MASTER"],
   "results.publish": ["SUPER_ADMIN", "PRINCIPAL"],

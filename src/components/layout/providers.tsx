@@ -2,6 +2,7 @@
 
 import { SessionProvider } from "next-auth/react"
 import { Toaster } from "sonner"
+import { CredentialsHost } from "@/components/forms/action-form"
 
 /**
  * Toasts in the school's style: a white card with a coloured bar for the
@@ -11,6 +12,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <SessionProvider>
       {children}
+      <CredentialsHost />
       <Toaster
         position="top-right"
         closeButton

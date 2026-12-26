@@ -1083,3 +1083,50 @@ model ConductRecord {
   @@index([studentId, createdAt])
   @@index([termId, kind])
 }
+
+enum ApplicationStatus {
+  SUBMITTED
+  SHORTLISTED
+  EXAM_TAKEN
+  ADMITTED
+  WAITLISTED
+  NOT_ADMITTED
+  ENROLLED
+  WITHDRAWN
+}
+
+/// An application for admission, made by a family on the public website.
+model Application {
+  id            String            @id @default(cuid())
+  number        String            @unique
+  firstName     String
+  lastName      String
+  otherNames    String?
+  gender        Gender
+  dateOfBirth   DateTime          @db.Date
+  /// The class applied for (JSS 1 for new entrants, others for transfers).
+  level         ClassLevel
+  currentSchool String?
+  boarder       Boolean           @default(true)
+  parentName    String
+  parentEmail   String?
+  parentPhone   String
+  relationship  String            @default("Parent")
+  address       String?
+  status        ApplicationStatus @default(SUBMITTED)
+  examAt        DateTime?
+  examVenue     String?
+  score         Float?
+  /// Shown to the family on the status page.
+  message       String?
+  /// Staff-only notes.
+  notes         String?
+  studentId     String?           @unique
+  ip            String?
+  decidedById   String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([status, level])
+  @@index([parentPhone])
+}
