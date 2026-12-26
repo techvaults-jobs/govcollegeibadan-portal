@@ -1,9 +1,30 @@
 import * as React from "react"
+import Link from "next/link"
+import { ChevronLeft } from "lucide-react"
 
-export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: React.ReactNode }) {
+export function PageHeader({
+  title,
+  description,
+  actions,
+  back,
+}: {
+  title: string
+  description?: string
+  actions?: React.ReactNode
+  /** The list this page belongs to, shown as a link above the title. */
+  back?: { href: string; label: string }
+}) {
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div>
+      <div className="min-w-0">
+        {back ? (
+          <Link
+            href={back.href}
+            className="no-print mb-2 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-maroon"
+          >
+            <ChevronLeft className="h-4 w-4" /> {back.label}
+          </Link>
+        ) : null}
         <h1 className="gold-rule break-words text-[22px] font-bold leading-tight text-navy sm:text-[28px]">{title}</h1>
         {description ? <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{description}</p> : null}
       </div>

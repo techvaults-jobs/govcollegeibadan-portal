@@ -62,6 +62,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
   return (
     <div className="space-y-6">
       <PageHeader
+        back={{ href: "/students", label: "All students" }}
         title={fullName(student)}
         description={`${student.admissionNo} · ${student.classArm?.name ?? "No class"} · ${student.house?.name ?? "No"} House · ${student.isBoarder ? "Boarder" : "Day student"}`}
         actions={

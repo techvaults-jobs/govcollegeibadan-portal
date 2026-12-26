@@ -41,6 +41,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   return (
     <div className="space-y-6">
       <PageHeader
+        back={{ href: "/fees/invoices", label: "All invoices" }}
         title={`Invoice ${invoice.number}`}
         description={`${fullName(invoice.student)} · ${invoice.student.classArm?.name ?? ""} · ${termLabel(invoice.term)}`}
         actions={
@@ -71,11 +72,11 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                 <StatusBadge status={invoice.status} />
               </span>
             </CardHeader>
-            <Table>
+            <Table stack={false}>
               <THead>
                 <TR>
                   <TH>Description</TH>
-                  <TH>Category</TH>
+                  <TH className="hidden sm:table-cell">Category</TH>
                   <TH className="text-right">Amount</TH>
                 </TR>
               </THead>
@@ -90,7 +91,9 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                         </Badge>
                       ) : null}
                     </TD>
-                    <TD className="text-muted-foreground">{labelize(line.category)}</TD>
+                    <TD className="hidden text-muted-foreground sm:table-cell">
+                      {feeCategoryOptions.find((o) => o.value === line.category)?.label ?? labelize(line.category)}
+                    </TD>
                     <TD className={line.amountKobo < 0 ? "text-right text-emerald-700" : "text-right"}>
                       <span className="inline-flex items-center gap-1">
                         {line.amountKobo < 0 ? `− ${naira(-line.amountKobo)}` : naira(line.amountKobo)}
@@ -111,15 +114,18 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                   </TR>
                 ))}
                 <TR className="bg-muted/40 font-semibold">
-                  <TD colSpan={2}>Total</TD>
+                  <TD>Total</TD>
+                  <TD className="hidden sm:table-cell" />
                   <TD className="text-right">{naira(invoice.totalKobo)}</TD>
                 </TR>
                 <TR className="font-semibold text-emerald-700">
-                  <TD colSpan={2}>Paid</TD>
+                  <TD>Paid</TD>
+                  <TD className="hidden sm:table-cell" />
                   <TD className="text-right">{naira(invoice.paidKobo)}</TD>
                 </TR>
                 <TR className="text-lg font-bold text-maroon">
-                  <TD colSpan={2}>Balance</TD>
+                  <TD>Balance</TD>
+                  <TD className="hidden sm:table-cell" />
                   <TD className="text-right">{naira(balance)}</TD>
                 </TR>
               </TBody>

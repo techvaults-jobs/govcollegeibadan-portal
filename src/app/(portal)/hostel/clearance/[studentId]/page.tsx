@@ -32,6 +32,7 @@ export default async function ChecklistTickPage({ params }: { params: Promise<{ 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
+        back={{ href: "/hostel/clearance", label: "Resumption check" }}
         title={fullName(student)}
         description={`${student.admissionNo} · ${student.classArm?.name} · ${student.house?.name ?? ""} House`}
       />

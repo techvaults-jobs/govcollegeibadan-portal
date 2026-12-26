@@ -16,8 +16,13 @@ export function StackedTable(props: React.TableHTMLAttributes<HTMLTableElement>)
     const label = () => {
       const heads = Array.from(table.querySelectorAll(":scope > thead th")).map((th) => th.textContent?.trim() ?? "")
       table.querySelectorAll(":scope > tbody > tr").forEach((tr) => {
-        Array.from(tr.children).forEach((cell, i) => {
-          if (!cell.hasAttribute("data-label")) cell.setAttribute("data-label", heads[i] ?? "")
+        // A cell spanning several columns (an empty-list message, a Total row) has no single
+        // heading, so it gets none; the cells after it line up with their own columns.
+        let column = 0
+        Array.from(tr.children).forEach((cell) => {
+          const span = (cell as HTMLTableCellElement).colSpan || 1
+          if (!cell.hasAttribute("data-label")) cell.setAttribute("data-label", span > 1 ? "" : (heads[column] ?? ""))
+          column += span
         })
       })
     }

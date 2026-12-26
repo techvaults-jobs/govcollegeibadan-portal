@@ -43,6 +43,7 @@ export default async function IdCardsPage({ searchParams }: { searchParams: Prom
     <div className="space-y-6">
       <div className="no-print space-y-4">
         <PageHeader
+          back={{ href: "/students", label: "Students" }}
           title="Student ID Cards"
           description="Standard card size, ten to an A4 sheet. Print at 100% scale (not “fit to page”) on card stock, or print and laminate."
           actions={

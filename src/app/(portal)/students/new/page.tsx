@@ -20,6 +20,7 @@ export default async function NewStudentPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
+        back={{ href: "/students", label: "Students" }}
         title="Admit a Student"
         description="Creates the student record, the student's login, and links (or creates) the parent's login. Temporary passwords are shown once below."
       />

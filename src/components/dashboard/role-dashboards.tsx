@@ -1,0 +1,269 @@
+import Link from "next/link"
+import { AlertTriangle, BedDouble, PackageCheck, ShoppingCart, Snowflake, TrendingUp, Wallet } from "lucide-react"
+import { prisma } from "@/lib/prisma"
+import { getCurrentTerm } from "@/lib/terms"
+import { fullName, naira, startOfLagosDay } from "@/lib/utils"
+import { Stat } from "@/components/layout/page-header"
+import { Card, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table"
+
+/** Below this many left, an item is flagged to reorder. */
+const LOW_STOCK = 10
+
+/** Figures across the top; the day's work on the left; news and dates on the right (below on phones). */
+function Layout({ stats, main, aside }: { stats: React.ReactNode; main: React.ReactNode; aside: React.ReactNode }) {
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">{stats}</div>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0 space-y-6">{main}</div>
+        <div className="space-y-6">{aside}</div>
+      </div>
+    </>
+  )
+}
+
+function CardLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Button asChild variant="link" size="sm">
+      <Link href={href}>{children}</Link>
+    </Button>
+  )
+}
+
+export async function StoreDashboard({ aside }: { aside: React.ReactNode }) {
+  const weekAgo = new Date(startOfLagosDay().getTime() - 6 * 86_400_000) // today and the six days before
+  const [toPack, ready, low, week, orders] = await Promise.all([
+    prisma.storeOrder.count({ where: { status: "PAID" } }),
+    prisma.storeOrder.count({ where: { status: "READY" } }),
+    prisma.product.findMany({ where: { isActive: true, stock: { lte: LOW_STOCK } }, orderBy: { stock: "asc" }, take: 8 }),
+    prisma.payment.aggregate({
+      where: { status: "SUCCESS", purpose: "STORE_ORDER", paidAt: { gte: weekAgo } },
+      _sum: { amountKobo: true },
+      _count: true,
+    }),
+    prisma.storeOrder.findMany({
+      where: { status: "PAID" },
+      include: { student: { include: { classArm: true } }, items: { include: { product: true } } },
+      orderBy: { updatedAt: "asc" },
+      take: 8,
+    }),
+  ])
+  return (
+    <Layout
+      stats={
+        <>
+          <Stat label="Orders to pack" value={toPack} tone="maroon" icon={<ShoppingCart className="h-5 w-5" />} />
+          <Stat label="Ready for collection" value={ready} tone="gold" icon={<PackageCheck className="h-5 w-5" />} />
+          <Stat label="Low on stock" value={low.length} hint={`${LOW_STOCK} or fewer left`} icon={<AlertTriangle className="h-5 w-5" />} />
+          <Stat
+            label="Sales this week"
+            value={naira(week._sum.amountKobo)}
+            hint={`${week._count} orders paid`}
+            tone="green"
+            icon={<TrendingUp className="h-5 w-5" />}
+          />
+        </>
+      }
+      main={
+        <>
+          <Card>
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle>Paid orders to pack</CardTitle>
+              <CardLink href="/store/orders">All orders</CardLink>
+            </CardHeader>
+            <Table>
+              <THead>
+                <TR>
+                  <TH>Order</TH>
+                  <TH>Student</TH>
+                  <TH>Items</TH>
+                </TR>
+              </THead>
+              <TBody>
+                {orders.length === 0 ? <EmptyRow colSpan={3}>Nothing waiting to be packed.</EmptyRow> : null}
+                {orders.map((o) => (
+                  <TR key={o.id}>
+                    <TD className="font-mono text-xs font-semibold">{o.number}</TD>
+                    <TD>
+                      {fullName(o.student)}
+                      <span className="block text-xs text-muted-foreground">{o.student.classArm?.name}</span>
+                    </TD>
+                    <TD className="text-sm">
+                      {o.items.map((i) => `${i.quantity} × ${i.product.name}${i.size ? ` (${i.size})` : ""}`).join(", ")}
+                    </TD>
+                  </TR>
+                ))}
+              </TBody>
+            </Table>
+          </Card>
+          <LowStock title="Store items to reorder" href="/store/products" items={low} />
+        </>
+      }
+      aside={aside}
+    />
+  )
+}
+
+export async function ButteryDashboard({ aside }: { aside: React.ReactNode }) {
+  const today = startOfLagosDay()
+  const [sales, frozen, low, purchases] = await Promise.all([
+    prisma.walletTransaction.aggregate({
+      where: { type: "PURCHASE", createdAt: { gte: today } },
+      _sum: { amountKobo: true },
+      _count: true,
+    }),
+    prisma.wallet.count({ where: { isFrozen: true } }),
+    prisma.butteryItem.findMany({ where: { isActive: true, stock: { lte: LOW_STOCK } }, orderBy: { stock: "asc" }, take: 8 }),
+    prisma.walletTransaction.findMany({ where: { type: "PURCHASE", createdAt: { gte: today } }, select: { items: true } }),
+  ])
+  // What sold today, from the item lines kept on each sale.
+  const sold = new Map<string, { qty: number; kobo: number }>()
+  for (const p of purchases) {
+    for (const line of (p.items ?? []) as { name: string; qty: number; unitKobo: number }[]) {
+      const row = sold.get(line.name) ?? { qty: 0, kobo: 0 }
+      sold.set(line.name, { qty: row.qty + line.qty, kobo: row.kobo + line.qty * line.unitKobo })
+    }
+  }
+  const top = [...sold.entries()].sort((a, b) => b[1].qty - a[1].qty).slice(0, 8)
+  return (
+    <Layout
+      stats={
+        <>
+          <Stat
+            label="Sales today"
+            value={naira(-(sales._sum.amountKobo ?? 0))}
+            hint={`${sales._count} sales`}
+            tone="green"
+            icon={<Wallet className="h-5 w-5" />}
+          />
+          <Stat label="Items sold today" value={[...sold.values()].reduce((n, r) => n + r.qty, 0)} tone="gold" />
+          <Stat
+            label="Frozen cards"
+            value={frozen}
+            hint="Wrong PINs or reported lost"
+            tone="maroon"
+            icon={<Snowflake className="h-5 w-5" />}
+          />
+          <Stat label="Low on stock" value={low.length} hint={`${LOW_STOCK} or fewer left`} icon={<AlertTriangle className="h-5 w-5" />} />
+        </>
+      }
+      main={
+        <>
+          <Card>
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle>Selling today</CardTitle>
+              <CardLink href="/buttery">Open the till</CardLink>
+            </CardHeader>
+            <Table>
+              <THead>
+                <TR>
+                  <TH>Item</TH>
+                  <TH className="text-right">Sold</TH>
+                  <TH className="text-right">Takings</TH>
+                </TR>
+              </THead>
+              <TBody>
+                {top.length === 0 ? <EmptyRow colSpan={3}>No sales yet today.</EmptyRow> : null}
+                {top.map(([name, row]) => (
+                  <TR key={name}>
+                    <TD className="font-medium">{name}</TD>
+                    <TD className="text-right">{row.qty}</TD>
+                    <TD className="text-right font-semibold">{naira(row.kobo)}</TD>
+                  </TR>
+                ))}
+              </TBody>
+            </Table>
+          </Card>
+          <LowStock title="Buttery items to restock" href="/buttery/items" items={low} />
+        </>
+      }
+      aside={aside}
+    />
+  )
+}
+
+export async function BoardingDashboard({ aside, staffId }: { aside: React.ReactNode; staffId: string | null }) {
+  const term = await getCurrentTerm()
+  const houses = staffId ? await prisma.house.findMany({ where: { houseMasterId: staffId } }) : []
+  // A house master sees their own house; with no house assigned, every boarder.
+  const inHouses = houses.length ? { houseId: { in: houses.map((h) => h.id) } } : {}
+  const [boarders, allocated, unallocated] = await Promise.all([
+    prisma.student.count({ where: { status: "ACTIVE", isBoarder: true, ...inHouses } }),
+    term ? prisma.hostelAllocation.count({ where: { termId: term.id, student: { status: "ACTIVE", isBoarder: true, ...inHouses } } }) : 0,
+    term
+      ? prisma.student.findMany({
+          where: { status: "ACTIVE", isBoarder: true, ...inHouses, hostelAllocations: { none: { termId: term.id } } },
+          include: { classArm: true, house: true },
+          orderBy: [{ lastName: "asc" }],
+          take: 10,
+        })
+      : [],
+  ])
+  return (
+    <Layout
+      stats={
+        <>
+          <Stat
+            label={houses.length ? `Boarders in ${houses.map((h) => h.name).join(" & ")}` : "Boarders"}
+            value={boarders}
+            tone="maroon"
+            icon={<BedDouble className="h-5 w-5" />}
+          />
+          <Stat label="With a bed this term" value={allocated} tone="green" />
+          <Stat label="Still to allocate" value={Math.max(0, boarders - allocated)} tone="gold" />
+        </>
+      }
+      main={
+        <Card>
+          <CardHeader className="flex-row items-center justify-between">
+            <CardTitle>Boarders without a bed this term</CardTitle>
+            <CardLink href="/hostel">Houses &amp; beds</CardLink>
+          </CardHeader>
+          <Table>
+            <THead>
+              <TR>
+                <TH>Student</TH>
+                <TH>Class</TH>
+                <TH>House</TH>
+              </TR>
+            </THead>
+            <TBody>
+              {unallocated.length === 0 ? <EmptyRow colSpan={3}>Every boarder has a bed this term.</EmptyRow> : null}
+              {unallocated.map((s) => (
+                <TR key={s.id}>
+                  <TD className="font-medium">{fullName(s)}</TD>
+                  <TD>{s.classArm?.name ?? "—"}</TD>
+                  <TD>{s.house?.name ?? "—"}</TD>
+                </TR>
+              ))}
+            </TBody>
+          </Table>
+        </Card>
+      }
+      aside={aside}
+    />
+  )
+}
+
+function LowStock({ title, href, items }: { title: string; href: string; items: { id: string; name: string; stock: number }[] }) {
+  return (
+    <Card>
+      <CardHeader className="flex-row items-center justify-between">
+        <CardTitle>{title}</CardTitle>
+        <CardLink href={href}>Manage stock</CardLink>
+      </CardHeader>
+      <ul className="divide-y border-t">
+        {items.length === 0 ? <li className="px-5 py-6 text-center text-sm text-muted-foreground">Everything is well stocked.</li> : null}
+        {items.map((i) => (
+          <li key={i.id} className="flex items-center justify-between px-4 py-2.5 text-sm sm:px-5">
+            <span>{i.name}</span>
+            <Badge variant={i.stock <= 0 ? "danger" : "warning"}>{i.stock <= 0 ? "Out of stock" : `${i.stock} left`}</Badge>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}

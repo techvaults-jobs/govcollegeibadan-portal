@@ -34,6 +34,7 @@ export default async function AttendanceSummaryPage({ searchParams }: { searchPa
   })
   const header = (
     <PageHeader
+      back={{ href: "/attendance", label: "Take the register" }}
       title="Attendance Summary"
       description={
         everyone

@@ -11,6 +11,7 @@ import { Brand } from "./brand"
 import { SidebarNav } from "./sidebar"
 import { mobileTabsFor, NAV } from "./nav"
 import { clearOfflinePages, InstallPrompt } from "./pwa"
+import { GlobalSearch } from "./global-search"
 import { ROLE_LABELS } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 
@@ -101,6 +102,7 @@ export function AppShell({ user, termLabel, unread, children }: Props) {
             <span className="hidden rounded-full bg-gold-50 px-3 py-1 text-xs font-semibold text-gold-700 md:inline">{termLabel}</span>
           ) : null}
           <div className="ml-auto flex items-center gap-1 sm:gap-3">
+            <GlobalSearch role={user.role} />
             <Link
               href="/notifications"
               className="relative rounded-md p-2 text-navy hover:bg-muted"

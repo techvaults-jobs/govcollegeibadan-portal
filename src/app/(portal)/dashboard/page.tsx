@@ -9,6 +9,7 @@ import { formatDate, formatDateTime, fullName, isOverdue, lagosToday, naira, ord
 import { lagosClock, lagosWeekday, listPeriods, teacherSlots } from "@/lib/timetable"
 import { calendarEntries, CATEGORY_LABELS } from "@/lib/calendar"
 import { SetupChecklist } from "@/components/dashboard/setup-checklist"
+import { BoardingDashboard, ButteryDashboard, StoreDashboard } from "@/components/dashboard/role-dashboards"
 import { Avatar } from "@/components/ui/avatar"
 import { photoUrl, photoVersions } from "@/lib/photos"
 import { PageHeader, Stat, EmptyState } from "@/components/layout/page-header"
@@ -32,10 +33,43 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </p>
       ) : null}
       <SetupChecklist role={user.role} />
+      {user.role === "PARENT" || user.role === "STUDENT" ? (
+        <>
+          <FamilyDashboard user={user} />
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Announcements user={user} />
+            <ComingUp role={user.role} />
+          </div>
+        </>
+      ) : user.role === "STORE_KEEPER" ? (
+        <StoreDashboard aside={<Aside user={user} />} />
+      ) : user.role === "BUTTERY_OPERATOR" ? (
+        <ButteryDashboard aside={<Aside user={user} />} />
+      ) : user.role === "HOUSE_MASTER" ? (
+        <BoardingDashboard staffId={user.staffId} aside={<Aside user={user} />} />
+      ) : (
+        <StaffDashboard
+          user={user}
+          aside={
+            <>
+              <Announcements user={user} />
+              <ComingUp role={user.role} />
+            </>
+          }
+        />
+      )}
+    </div>
+  )
+}
+
+/** The side column for the store, buttery and boarding dashboards. */
+function Aside({ user }: { user: CurrentUser }) {
+  return (
+    <>
       <Announcements user={user} />
       <ComingUp role={user.role} />
-      {user.role === "PARENT" || user.role === "STUDENT" ? <FamilyDashboard user={user} /> : <StaffDashboard user={user} />}
-    </div>
+      <QuickLinks role={user.role} />
+    </>
   )
 }
 
@@ -94,7 +128,7 @@ async function Announcements({ user }: { user: CurrentUser }) {
   )
 }
 
-async function StaffDashboard({ user }: { user: CurrentUser }) {
+async function StaffDashboard({ user, aside }: { user: CurrentUser; aside: React.ReactNode }) {
   const term = await getCurrentTerm()
   const today = startOfLagosDay()
   const showMoney = can(user.role, "fees.view")
@@ -137,6 +171,8 @@ async function StaffDashboard({ user }: { user: CurrentUser }) {
       : [],
   ])
 
+  // Store, buttery and boarding staff have no lesson or money panels, so their side cards spread across the page.
+  const hasMain = showMoney || myClasses.length > 0 || user.role === "TEACHER"
   const billedKobo = billed?._sum.totalKobo ?? 0
   const paidKobo = billed?._sum.paidKobo ?? 0
   const rate = billedKobo ? Math.round((paidKobo / billedKobo) * 100) : 0
@@ -192,66 +228,73 @@ async function StaffDashboard({ user }: { user: CurrentUser }) {
         ) : null}
       </div>
 
-      <TodaysRegister staffId={user.staffId} />
-      <TodaysLessons staffId={user.staffId} />
+      {/* The day's work on the left; news, dates and shortcuts on the right (below it on phones). */}
+      <div className={hasMain ? "grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]" : "space-y-6"}>
+        <div className={hasMain ? "min-w-0 space-y-6" : "contents"}>
+          <TodaysRegister staffId={user.staffId} />
+          <TodaysLessons staffId={user.staffId} />
 
-      {myClasses.length > 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>My classes and subjects</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            {myClasses.map((c) => (
-              <Button key={c.id} asChild variant="outline" size="sm">
-                <Link href={`/results/scores?class=${c.classArmId}&subject=${c.subjectId}`}>
-                  {c.classArm.name} · {c.subject.name}
-                </Link>
-              </Button>
-            ))}
-          </CardContent>
-        </Card>
-      ) : null}
+          {myClasses.length > 0 ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>My classes and subjects</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-wrap gap-2">
+                {myClasses.map((c) => (
+                  <Button key={c.id} asChild variant="outline" size="sm">
+                    <Link href={`/results/scores?class=${c.classArmId}&subject=${c.subjectId}`}>
+                      {c.classArm.name} · {c.subject.name}
+                    </Link>
+                  </Button>
+                ))}
+              </CardContent>
+            </Card>
+          ) : null}
 
-      {showMoney ? (
-        <Card>
-          <CardHeader className="flex-row items-center justify-between">
-            <CardTitle>Latest payments</CardTitle>
-            <Button asChild variant="link" size="sm">
-              <Link href="/fees/payments">All payments</Link>
-            </Button>
-          </CardHeader>
-          <Table>
-            <THead>
-              <TR>
-                <TH>When</TH>
-                <TH>Student</TH>
-                <TH>For</TH>
-                <TH>Channel</TH>
-                <TH className="text-right">Amount</TH>
-              </TR>
-            </THead>
-            <TBody>
-              {recent.length === 0 ? <EmptyRow colSpan={5}>No payments yet.</EmptyRow> : null}
-              {recent.map((p) => {
-                const student = p.invoice?.student ?? p.order?.student ?? p.wallet?.student
-                return (
-                  <TR key={p.id}>
-                    <TD className="whitespace-nowrap text-muted-foreground">{formatDateTime(p.paidAt)}</TD>
-                    <TD>{student ? fullName(student) : (p.payerName ?? "—")}</TD>
-                    <TD>{{ INVOICE: "School fees", STORE_ORDER: "Store order", WALLET_TOPUP: "Buttery top-up" }[p.purpose]}</TD>
-                    <TD>
-                      <Badge variant="muted">{p.channel.replace("_", " ")}</Badge>
-                    </TD>
-                    <TD className="text-right font-semibold">{naira(p.amountKobo)}</TD>
+          {showMoney ? (
+            <Card>
+              <CardHeader className="flex-row items-center justify-between">
+                <CardTitle>Latest payments</CardTitle>
+                <Button asChild variant="link" size="sm">
+                  <Link href="/fees/payments">All payments</Link>
+                </Button>
+              </CardHeader>
+              <Table>
+                <THead>
+                  <TR>
+                    <TH>When</TH>
+                    <TH>Student</TH>
+                    <TH>For</TH>
+                    <TH>Channel</TH>
+                    <TH className="text-right">Amount</TH>
                   </TR>
-                )
-              })}
-            </TBody>
-          </Table>
-        </Card>
-      ) : null}
-
-      <QuickLinks role={user.role} />
+                </THead>
+                <TBody>
+                  {recent.length === 0 ? <EmptyRow colSpan={5}>No payments yet.</EmptyRow> : null}
+                  {recent.map((p) => {
+                    const student = p.invoice?.student ?? p.order?.student ?? p.wallet?.student
+                    return (
+                      <TR key={p.id}>
+                        <TD className="whitespace-nowrap text-muted-foreground">{formatDateTime(p.paidAt)}</TD>
+                        <TD>{student ? fullName(student) : (p.payerName ?? "—")}</TD>
+                        <TD>{{ INVOICE: "School fees", STORE_ORDER: "Store order", WALLET_TOPUP: "Buttery top-up" }[p.purpose]}</TD>
+                        <TD>
+                          <Badge variant="muted">{p.channel.replace("_", " ")}</Badge>
+                        </TD>
+                        <TD className="text-right font-semibold">{naira(p.amountKobo)}</TD>
+                      </TR>
+                    )
+                  })}
+                </TBody>
+              </Table>
+            </Card>
+          ) : null}
+        </div>
+        <div className={hasMain ? "space-y-6" : "grid gap-6 lg:grid-cols-2 [&>*]:h-fit"}>
+          {aside}
+          <QuickLinks role={user.role} />
+        </div>
+      </div>
     </>
   )
 }

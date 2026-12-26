@@ -76,7 +76,7 @@ export default async function MyFeesPage() {
                 </CardHeader>
                 <CardContent className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
                   <div>
-                    <Table>
+                    <Table stack={false}>
                       <TBody>
                         {invoice.lines.map((line) => (
                           <TR key={line.id}>

@@ -120,6 +120,10 @@
     display: block;
     text-align: left;
   }
+  /* A row that is only one spanning cell is an empty-list message: centre it. */
+  table.stack-sm td[colspan]:only-child {
+    text-align: center;
+  }
   table.stack-sm td > form,
   table.stack-sm td > div {
     justify-content: flex-end;

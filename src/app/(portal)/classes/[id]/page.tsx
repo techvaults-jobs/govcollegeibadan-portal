@@ -45,7 +45,11 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="space-y-6">
-      <PageHeader title={arm.name} description={`${arm.students.length} active students`} />
+      <PageHeader
+        back={{ href: "/classes", label: "All classes" }}
+        title={arm.name}
+        description={`${arm.students.length} active students`}
+      />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card>
           <CardHeader>

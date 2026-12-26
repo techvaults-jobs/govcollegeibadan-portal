@@ -17,6 +17,7 @@ export default async function ImportPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        back={{ href: "/students", label: "Students" }}
         title="Import Students"
         description={`Admit up to ${MAX_IMPORT_ROWS} students at once from a spreadsheet saved as CSV. Their logins, and new parents' logins, are created too.`}
       />
