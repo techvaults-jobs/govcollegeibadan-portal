@@ -117,6 +117,7 @@ export const NAV: NavSection[] = [
         roles: ["SUPER_ADMIN", "PRINCIPAL", "BURSAR", "TEACHER", "HOUSE_MASTER", "NURSE"],
       },
       { href: "/classes", label: "Classes", icon: School, roles: ADMIN },
+      { href: "/alumni", label: "Alumni", icon: GraduationCap, roles: ADMIN },
       { href: "/subjects", label: "Subjects", icon: BookOpen, roles: ADMIN },
       { href: "/library", label: "Library", icon: Library, roles: ["SUPER_ADMIN", "PRINCIPAL", "LIBRARIAN"] },
       { href: "/timetable", label: "Timetable", icon: CalendarClock, roles: ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "HOUSE_MASTER"] },

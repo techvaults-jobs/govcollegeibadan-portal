@@ -22,7 +22,7 @@ export function CardFace({
           <p className="font-heading text-sm font-bold uppercase tracking-wide">GCI Buttery Card</p>
           <p className="text-[10px] uppercase tracking-[0.2em] text-gold">Learning to Serve</p>
         </div>
-        <Image src="/brand/shield.png" alt="" width={34} height={40} />
+        <Image loading="eager" src="/brand/shield.png" alt="" width={34} height={40} />
       </div>
       <p className="mt-6 text-xs text-white/70">Balance</p>
       <p className="font-heading text-3xl font-bold">{naira(balanceKobo)}</p>

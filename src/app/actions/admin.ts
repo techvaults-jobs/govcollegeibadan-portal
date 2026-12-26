@@ -127,6 +127,8 @@ export async function updateStudent(_: ActionState, form: FormData): Promise<Act
     })
     const status = z.enum(["ACTIVE", "GRADUATED", "WITHDRAWN", "SUSPENDED"]).parse(form.get("status"))
     const dob = text(form, "dateOfBirth")
+    const before = await prisma.student.findUniqueOrThrow({ where: { id }, include: { classArm: true } })
+    const leaving = (status === "GRADUATED" || status === "WITHDRAWN") && before.status !== status
     const student = await prisma.student.update({
       where: { id },
       data: {
@@ -138,6 +140,9 @@ export async function updateStudent(_: ActionState, form: FormData): Promise<Act
         stateOfOrigin: text(form, "stateOfOrigin") ?? null,
         bloodGroup: text(form, "bloodGroup") ?? null,
         medicalNotes: text(form, "medicalNotes") ?? null,
+        // Record when and from which class a student leaves; coming back clears it.
+        ...(leaving ? { leftOn: new Date(), leftClass: before.classArm?.name ?? null } : {}),
+        ...(status === "ACTIVE" ? { leftOn: null, leftClass: null } : {}),
       },
     })
     // A student who leaves can no longer sign in.
@@ -401,7 +406,7 @@ export async function promoteClass(_: ActionState, form: FormData): Promise<Acti
     const staying = repeaters.length ? ` ${repeaters.length} repeating ${from.name}.` : ""
     if (!nextLevel) {
       const students = await prisma.student.findMany({ where, select: { userId: true } })
-      const done = await prisma.student.updateMany({ where, data: { status: "GRADUATED" } })
+      const done = await prisma.student.updateMany({ where, data: { status: "GRADUATED", leftOn: new Date(), leftClass: from.name } })
       await prisma.user.updateMany({
         where: { id: { in: students.map((s) => s.userId).filter((id): id is string => !!id) } },
         data: { isActive: false },

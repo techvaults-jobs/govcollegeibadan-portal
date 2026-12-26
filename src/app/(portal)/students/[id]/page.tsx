@@ -137,8 +137,13 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
             </Card>
           ) : null}
           <Card>
-            <CardHeader>
+            <CardHeader className="flex-row items-center justify-between">
               <CardTitle>Results</CardTitle>
+              {student.reports.length ? (
+                <Link href={`/students/${student.id}/transcript`} className="text-sm font-semibold text-secondary hover:underline">
+                  Full transcript
+                </Link>
+              ) : null}
             </CardHeader>
             <Table>
               <THead>

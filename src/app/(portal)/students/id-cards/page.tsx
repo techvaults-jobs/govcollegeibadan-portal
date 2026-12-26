@@ -68,7 +68,7 @@ export default async function IdCardsPage({ searchParams }: { searchParams: Prom
                 className="relative flex h-[54mm] w-[85.6mm] max-w-full flex-col overflow-hidden rounded-[3mm] border bg-white text-navy-900 shadow-sm [break-inside:avoid] print:shadow-none"
               >
                 <header className="flex items-center gap-2 bg-navy px-3 py-1.5 text-white">
-                  <Image src="/brand/shield.png" alt="" width={22} height={26} />
+                  <Image loading="eager" src="/brand/shield.png" alt="" width={22} height={26} />
                   <div className="min-w-0 leading-tight">
                     <p className="font-heading text-[11px] font-bold uppercase tracking-wide">Government College Ibadan</p>
                     <p className="text-[7px] uppercase tracking-[0.2em] text-gold">Student identity card</p>

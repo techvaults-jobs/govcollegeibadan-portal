@@ -19,6 +19,7 @@ const KINDS: Record<string, Capability> = {
   debtors: "fees.view",
   students: "students.view",
   broadsheet: "results.compile",
+  alumni: "students.manage",
 }
 
 /**
@@ -127,6 +128,34 @@ export async function GET(request: Request, { params }: { params: Promise<{ kind
           isOverdue(i) ? "OVERDUE" : i.status,
           i.dueDate ? i.dueDate.toISOString().slice(0, 10) : "",
           i.dueNote ?? "",
+          g?.name,
+          g?.phone,
+          g?.email,
+        ]
+      })
+    )
+  } else if (kind === "alumni") {
+    const year = Number(url.searchParams.get("year")) || null
+    const rows = await prisma.student.findMany({
+      where: {
+        status: "GRADUATED",
+        ...(year ? { leftOn: { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) } } : {}),
+      },
+      include: { house: true, guardians: { where: { isPrimary: true }, include: { parent: { include: { user: true } } } } },
+      orderBy: [{ leftOn: "desc" }, { lastName: "asc" }],
+    })
+    body = toCsv(
+      ["Admission no.", "Surname", "First name", "Set", "Left from", "Date left", "House", "Parent", "Parent phone", "Parent email"],
+      rows.map((a) => {
+        const g = a.guardians[0]?.parent.user
+        return [
+          a.admissionNo,
+          a.lastName,
+          a.firstName,
+          a.leftOn?.getUTCFullYear(),
+          a.leftClass,
+          a.leftOn?.toISOString().slice(0, 10),
+          a.house?.name,
           g?.name,
           g?.phone,
           g?.email,

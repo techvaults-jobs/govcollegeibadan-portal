@@ -24,7 +24,7 @@ export function ReportCard({ data }: { data: ReportCardData }) {
   return (
     <article className="mx-auto max-w-4xl bg-white text-[13px] text-navy-900 shadow-sm print:shadow-none">
       <header className="flex items-center gap-3 border-b-4 border-maroon bg-navy px-4 py-4 text-white sm:gap-4 sm:px-6 print:bg-navy">
-        <Image src="/brand/shield.png" alt="" width={58} height={68} className="h-12 w-auto sm:h-[68px]" />
+        <Image loading="eager" src="/brand/shield.png" alt="" width={58} height={68} className="h-12 w-auto sm:h-[68px]" />
         <div className="min-w-0 flex-1 text-center">
           <p className="font-heading text-lg font-bold uppercase leading-tight tracking-wide sm:text-2xl">Government College Ibadan</p>
           <p className="hidden text-xs text-white/80 sm:block">
@@ -32,7 +32,7 @@ export function ReportCard({ data }: { data: ReportCardData }) {
           </p>
           <p className="mt-1 font-display text-[11px] font-bold uppercase tracking-[0.3em] text-gold">Learning to Serve</p>
         </div>
-        <Image src="/brand/shield.png" alt="" width={58} height={68} className="hidden sm:block" />
+        <Image loading="eager" src="/brand/shield.png" alt="" width={58} height={68} className="hidden sm:block" />
       </header>
       <div className="bg-gold px-3 py-1.5 text-center font-heading text-xs font-bold uppercase tracking-[0.12em] text-navy-900 sm:text-sm sm:tracking-[0.2em]">
         Student&apos;s Report · {TERM_LABELS[term.name]} · {term.session.name} Session

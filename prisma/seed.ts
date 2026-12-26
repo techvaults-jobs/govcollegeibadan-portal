@@ -1094,6 +1094,36 @@ async function seedDemoExtras() {
     console.log("✔ Demo librarian (librarian@gci.demo), books and loans")
   }
 
+  if ((await prisma.student.count({ where: { status: "GRADUATED" } })) === 0) {
+    const houses = await prisma.house.findMany()
+    const sets: [number, string][] = [
+      [2025, "SSS 3A"],
+      [2025, "SSS 3B"],
+      [2024, "SSS 3A"],
+      [2024, "SSS 3C"],
+    ]
+    let n = 0
+    for (const [year, leftClass] of sets) {
+      for (let i = 0; i < 4; i++) {
+        n++
+        await prisma.student.create({
+          data: {
+            admissionNo: `GCI/${year - 6}/${String(900 + n).padStart(4, "0")}`,
+            firstName: FIRST[(n * 5) % FIRST.length],
+            lastName: LAST[(n * 7) % LAST.length],
+            status: "GRADUATED",
+            leftOn: new Date(Date.UTC(year, 6, 23)),
+            leftClass,
+            admittedOn: new Date(Date.UTC(year - 6, 8, 14)),
+            houseId: houses[n % houses.length].id,
+            isBoarder: n % 3 !== 0,
+          },
+        })
+      }
+    }
+    console.log(`✔ Demo alumni: ${n} graduates in the classes of 2024 and 2025`)
+  }
+
   if ((await prisma.attendance.count()) === 0) {
     const first = await prisma.term.findFirst({ where: { name: "FIRST", session: { isCurrent: true } } })
     const marker = await prisma.user.findUnique({ where: { email: "teacher@gci.demo" } })

@@ -74,7 +74,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ refere
           </p>
         ) : null}
         <div className="flex items-center gap-4 border-b-4 border-maroon bg-navy px-6 py-5 text-white">
-          <Image src="/brand/shield.png" alt="" width={48} height={56} />
+          <Image loading="eager" src="/brand/shield.png" alt="" width={48} height={56} />
           <div>
             <p className="font-heading text-xl font-bold uppercase tracking-wide">Government College Ibadan</p>
             <p className="text-xs text-white/75">Abeokuta Express Road, Apata, Ibadan · Learning to Serve</p>

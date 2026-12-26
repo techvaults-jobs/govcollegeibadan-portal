@@ -30,8 +30,11 @@ export default async function MyResultsPage() {
       <PageHeader title="Results" description="Report cards appear here once the principal publishes them. Open one to view or print it." />
       {students.map((s) => (
         <Card key={s.id}>
-          <CardHeader>
+          <CardHeader className="flex-row items-center justify-between">
             <CardTitle>{fullName(s)}</CardTitle>
+            <Link href={`/students/${s.id}/transcript`} className="text-sm font-semibold text-secondary hover:underline">
+              Full transcript
+            </Link>
           </CardHeader>
           <Table>
             <THead>

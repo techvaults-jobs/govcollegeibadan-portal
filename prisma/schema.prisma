@@ -114,6 +114,9 @@ model Student {
   isBoarder     Boolean       @default(true)
   status        StudentStatus @default(ACTIVE)
   admittedOn    DateTime      @default(now())
+  /// When the student graduated or withdrew, and the class they left from.
+  leftOn        DateTime?
+  leftClass     String?
   stateOfOrigin String?
   bloodGroup    String?
   medicalNotes  String?
