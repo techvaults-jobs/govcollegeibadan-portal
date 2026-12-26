@@ -12,6 +12,7 @@ Styled after the school's own website: maroon `#680009`, navy `#002F67` and gold
 | **Messages** | Notices from the school, class teacher or bursary arrive under the bell | Send to all families, boarders, day students, a year group, a house, a class, families owing or past the due date, or all staff; `{child}`, `{balance}` and `{due}` fill in per child; ready-made fee reminders; form teachers message only their own classes |
 | **Due dates & payment plans** | "Due by" and "Overdue" on every bill | A fees due date per term; the bursar can give one family its own date (a payment plan, kept with a note); overdue filter on invoices, overdue total on the collections report, due date in the debtors spreadsheet |
 | **Exeats** | Request permission for a boarder to leave (dates, reason, who collects); told when it is approved or declined, when the child leaves and when they are back | House masters approve or decline (with a reason), check boarders out at the gate and back in; late returns flagged; staff can raise an exeat for a phone request |
+| **Gate** | | Gate Security role: visitors' book (sign in with purpose, who they are seeing, student visited, badge and vehicle; sign out; who is on site; long stays flagged; log by day); checks approved exeats out and back in without being able to approve them |
 | **Sick bay** | A notice when a child visits the sick bay (marked urgent for hospital or sent home) and when they are discharged | The nurse (or house master at night) records each visit: complaint, temperature, treatment, outcome; who is resting or at hospital now; discharge; common complaints over 14 days; blood group, allergies and conditions on every student's health card |
 | **School overview** | | For the principal: enrolment by year (boarders and day), fees collected by year, money received each week, results and pass rates by year, the best student in each year, attendance by year, houses, welfare (sick bay, exeats) and staff, on one page |
 | **Calendar** | Term dates, exams, holidays, meetings and sports; "Coming up" on the dashboard; one tap adds every date to a phone calendar (.ics) | The principal adds events for everyone, parents, students or staff only; term and fee dates appear automatically |
@@ -31,7 +32,7 @@ Mobile-first: on phones, every list becomes stacked cards, a bottom tab bar hold
 
 ### Roles
 
-`SUPER_ADMIN`, `PRINCIPAL`, `BURSAR`, `TEACHER`, `HOUSE_MASTER`, `NURSE`, `STORE_KEEPER`, `BUTTERY_OPERATOR`, `PARENT`, `STUDENT`. What each role may do is defined once in `src/lib/roles.ts` and checked on every page and every server action, not just in the menu.
+`SUPER_ADMIN`, `PRINCIPAL`, `BURSAR`, `TEACHER`, `HOUSE_MASTER`, `NURSE`, `SECURITY`, `STORE_KEEPER`, `BUTTERY_OPERATOR`, `PARENT`, `STUDENT`. What each role may do is defined once in `src/lib/roles.ts` and checked on every page and every server action, not just in the menu.
 
 ## Stack
 
@@ -59,6 +60,7 @@ Demo logins (password `Demo-GCI-2026` locally; in production the demo loads only
 | Store keeper | `store@gci.demo` |
 | Buttery operator | `buttery@gci.demo` (card `6201 0000 0001`, PIN `2580`) |
 | School nurse | `nurse@gci.demo` |
+| Gate security | `security@gci.demo` |
 | Parent | `parent@gci.demo` |
 | Student | `gci/2026/0001` |
 | Super admin | `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` from `.env` (must change password at first sign-in) |

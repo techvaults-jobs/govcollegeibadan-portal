@@ -956,6 +956,52 @@ async function seedDemoExtras() {
     console.log("✔ Demo exeats in every state")
   }
 
+  if (!(await prisma.user.findUnique({ where: { email: "security@gci.demo" } }))) {
+    const guard = await makeUser(
+      { email: "security@gci.demo", name: "Musa Abubakar", role: "SECURITY" },
+      await bcrypt.hash(chosen || "Demo-GCI-2026", 10)
+    )
+    await prisma.staff.upsert({
+      where: { userId: guard.id },
+      create: { userId: guard.id, staffNo: "GCI/STF/091", title: "Mr", designation: "Head of Security" },
+      update: {},
+    })
+    const visited = await prisma.student.findFirst({ where: { status: "ACTIVE" }, orderBy: { admissionNo: "asc" } })
+    const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000)
+    await prisma.visitor.createMany({
+      data: [
+        {
+          name: "Mrs Funke Adebayo",
+          phone: "08023456789",
+          purpose: "Parent visit",
+          toSee: "House master",
+          studentId: visited?.id,
+          badgeNo: "V01",
+          signedInAt: hoursAgo(1),
+        },
+        {
+          name: "Chidi Eze",
+          phone: "08134567890",
+          purpose: "Delivery",
+          toSee: "School store",
+          vehicle: "LND 452 XA",
+          badgeNo: "V02",
+          signedInAt: hoursAgo(5),
+        },
+        { name: "Dr Bola Akin", purpose: "Official", toSee: "Principal", signedInAt: hoursAgo(26), signedOutAt: hoursAgo(25) },
+        {
+          name: "Kunle Ojo",
+          phone: "07055512345",
+          purpose: "Interview",
+          toSee: "Bursary",
+          signedInAt: hoursAgo(3),
+          signedOutAt: hoursAgo(2),
+        },
+      ].map((v) => ({ ...v, recordedById: guard.id })),
+    })
+    console.log("✔ Demo security (security@gci.demo) and visitors")
+  }
+
   if ((await prisma.attendance.count()) === 0) {
     const first = await prisma.term.findFirst({ where: { name: "FIRST", session: { isCurrent: true } } })
     const marker = await prisma.user.findUnique({ where: { email: "teacher@gci.demo" } })

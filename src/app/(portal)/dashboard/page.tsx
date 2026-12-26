@@ -9,7 +9,13 @@ import { formatDate, formatDateTime, fullName, isOverdue, lagosToday, naira, ord
 import { lagosClock, lagosWeekday, listPeriods, teacherSlots } from "@/lib/timetable"
 import { calendarEntries, CATEGORY_LABELS } from "@/lib/calendar"
 import { SetupChecklist } from "@/components/dashboard/setup-checklist"
-import { BoardingDashboard, ButteryDashboard, NurseDashboard, StoreDashboard } from "@/components/dashboard/role-dashboards"
+import {
+  BoardingDashboard,
+  ButteryDashboard,
+  NurseDashboard,
+  SecurityDashboard,
+  StoreDashboard,
+} from "@/components/dashboard/role-dashboards"
 import { Avatar } from "@/components/ui/avatar"
 import { photoUrl, photoVersions } from "@/lib/photos"
 import { PageHeader, Stat, EmptyState } from "@/components/layout/page-header"
@@ -45,6 +51,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <StoreDashboard aside={<Aside user={user} />} />
       ) : user.role === "BUTTERY_OPERATOR" ? (
         <ButteryDashboard aside={<Aside user={user} />} />
+      ) : user.role === "SECURITY" ? (
+        <SecurityDashboard aside={<Aside user={user} />} />
       ) : user.role === "NURSE" ? (
         <NurseDashboard aside={<Aside user={user} />} />
       ) : user.role === "HOUSE_MASTER" ? (
@@ -393,7 +401,8 @@ function QuickLinks({ role }: { role: CurrentUser["role"] }) {
     { href: "/results/reports", label: "Compile report cards", show: can(role, "results.compile") },
     { href: "/hostel/clearance", label: "Resumption check", show: can(role, "hostel.manage") },
     { href: "/sick-bay", label: "Record a sick bay visit", show: can(role, "health.record") },
-    { href: "/exeats", label: "Exeats", show: can(role, "exeat.manage") },
+    { href: "/exeats", label: "Exeats", show: can(role, "exeat.gate") },
+    { href: "/visitors", label: "Sign a visitor in", show: can(role, "visitors.manage") },
     { href: "/store/orders", label: "Store orders", show: can(role, "store.manage") },
     { href: "/buttery", label: "Open the buttery till", show: can(role, "buttery.sell") },
   ].filter((l) => l.show)

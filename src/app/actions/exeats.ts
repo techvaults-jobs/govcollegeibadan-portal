@@ -101,13 +101,14 @@ export async function requestExeat(_: ActionState, form: FormData): Promise<Acti
 
 /** Moves an exeat on one step, only from the status it must be in, and tells the family. */
 async function step(
+  capability: "exeat.manage" | "exeat.gate",
   form: FormData,
   from: ExeatStatus[],
   to: ExeatStatus,
   extra: object,
   notice: (first: string, e: { number: string; returnBy: Date }) => string
 ) {
-  const user = await assertCapability("exeat.manage")
+  const user = await assertCapability(capability)
   const id = String(form.get("exeatId"))
   const done = await prisma.exeat.updateMany({ where: { id, status: { in: from } }, data: { status: to, ...extra } })
   if (done.count === 0) return { user, exeat: null }
@@ -130,6 +131,7 @@ export async function decideExeat(_: ActionState, form: FormData): Promise<Actio
     if (!approve && !note) return fail("Give the family a reason for declining.")
     const user = await assertCapability("exeat.manage")
     const { exeat } = await step(
+      "exeat.manage",
       form,
       ["REQUESTED"],
       approve ? "APPROVED" : "DECLINED",
@@ -145,6 +147,7 @@ export async function decideExeat(_: ActionState, form: FormData): Promise<Actio
 export async function checkOutExeat(_: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { exeat } = await step(
+      "exeat.gate",
       form,
       ["APPROVED"],
       "OUT",
@@ -159,6 +162,7 @@ export async function checkOutExeat(_: ActionState, form: FormData): Promise<Act
 export async function checkInExeat(_: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { exeat } = await step(
+      "exeat.gate",
       form,
       ["OUT"],
       "RETURNED",

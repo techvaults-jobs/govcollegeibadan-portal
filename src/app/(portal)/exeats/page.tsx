@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
+import { can } from "@/lib/roles"
 import { formatDateTime, fullName, now, startOfLagosDay } from "@/lib/utils"
 import { EXEAT_LABELS, EXEAT_TONE } from "@/lib/options"
 import { requestExeat, decideExeat, checkOutExeat, checkInExeat, cancelExeat } from "@/app/actions/exeats"
@@ -20,7 +21,9 @@ export const metadata: Metadata = { title: "Exeats" }
 const include = { student: { include: { classArm: true, house: true } } } as const
 
 export default async function ExeatsPage() {
-  await requireCapability("exeat.manage")
+  const user = await requireCapability("exeat.gate")
+  // The gate checks students out and in; approving, declining and raising exeats is the house master's.
+  const approve = can(user.role, "exeat.manage")
   const today = startOfLagosDay()
   const tomorrow = new Date(today.getTime() + 86_400_000)
   const at = now()
@@ -68,57 +71,59 @@ export default async function ExeatsPage() {
         <Stat label="Late back" value={overdue.length} tone="maroon" />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className={approve ? "grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]" : "space-y-6"}>
         <div className="min-w-0 space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Waiting for approval</CardTitle>
-              <CardDescription>The family is told the decision at once. Give a reason when declining.</CardDescription>
-            </CardHeader>
-            <Table>
-              <THead>
-                <TR>
-                  <TH>Student</TH>
-                  <TH>When</TH>
-                  <TH>Reason and collector</TH>
-                  <TH />
-                </TR>
-              </THead>
-              <TBody>
-                {waiting.length === 0 ? <EmptyRow colSpan={4}>No requests waiting.</EmptyRow> : null}
-                {waiting.map((e) => (
-                  <TR key={e.id}>
-                    <TD>{who(e)}</TD>
-                    <TD>{when(e)}</TD>
-                    <TD className="text-sm">
-                      {e.reason}
-                      <span className="block text-xs text-muted-foreground">
-                        Collected by {e.collectorName}
-                        {e.collectorPhone ? ` · ${e.collectorPhone}` : ""}
-                      </span>
-                    </TD>
-                    <TD>
-                      <div className="flex flex-col gap-2 sm:items-end">
-                        <ActionForm action={decideExeat}>
-                          <input type="hidden" name="exeatId" value={e.id} />
-                          <input type="hidden" name="decision" value="approve" />
-                          <SubmitButton size="sm">Approve</SubmitButton>
-                        </ActionForm>
-                        <ActionForm action={decideExeat} className="flex gap-1">
-                          <input type="hidden" name="exeatId" value={e.id} />
-                          <input type="hidden" name="decision" value="decline" />
-                          <Input name="note" placeholder="Reason to decline" className="h-9 w-40" aria-label="Reason to decline" />
-                          <SubmitButton size="sm" variant="outline">
-                            Decline
-                          </SubmitButton>
-                        </ActionForm>
-                      </div>
-                    </TD>
+          {approve ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Waiting for approval</CardTitle>
+                <CardDescription>The family is told the decision at once. Give a reason when declining.</CardDescription>
+              </CardHeader>
+              <Table>
+                <THead>
+                  <TR>
+                    <TH>Student</TH>
+                    <TH>When</TH>
+                    <TH>Reason and collector</TH>
+                    <TH />
                   </TR>
-                ))}
-              </TBody>
-            </Table>
-          </Card>
+                </THead>
+                <TBody>
+                  {waiting.length === 0 ? <EmptyRow colSpan={4}>No requests waiting.</EmptyRow> : null}
+                  {waiting.map((e) => (
+                    <TR key={e.id}>
+                      <TD>{who(e)}</TD>
+                      <TD>{when(e)}</TD>
+                      <TD className="text-sm">
+                        {e.reason}
+                        <span className="block text-xs text-muted-foreground">
+                          Collected by {e.collectorName}
+                          {e.collectorPhone ? ` · ${e.collectorPhone}` : ""}
+                        </span>
+                      </TD>
+                      <TD>
+                        <div className="flex flex-col gap-2 sm:items-end">
+                          <ActionForm action={decideExeat}>
+                            <input type="hidden" name="exeatId" value={e.id} />
+                            <input type="hidden" name="decision" value="approve" />
+                            <SubmitButton size="sm">Approve</SubmitButton>
+                          </ActionForm>
+                          <ActionForm action={decideExeat} className="flex gap-1">
+                            <input type="hidden" name="exeatId" value={e.id} />
+                            <input type="hidden" name="decision" value="decline" />
+                            <Input name="note" placeholder="Reason to decline" className="h-9 w-40" aria-label="Reason to decline" />
+                            <SubmitButton size="sm" variant="outline">
+                              Decline
+                            </SubmitButton>
+                          </ActionForm>
+                        </div>
+                      </TD>
+                    </TR>
+                  ))}
+                </TBody>
+              </Table>
+            </Card>
+          ) : null}
 
           <Card>
             <CardHeader>
@@ -189,12 +194,14 @@ export default async function ExeatsPage() {
                     </TD>
                     <TD>
                       <div className="flex justify-end gap-2">
-                        <ActionForm action={cancelExeat} confirm={`Cancel exeat ${e.number}?`}>
-                          <input type="hidden" name="exeatId" value={e.id} />
-                          <SubmitButton size="sm" variant="ghost">
-                            Cancel
-                          </SubmitButton>
-                        </ActionForm>
+                        {approve ? (
+                          <ActionForm action={cancelExeat} confirm={`Cancel exeat ${e.number}?`}>
+                            <input type="hidden" name="exeatId" value={e.id} />
+                            <SubmitButton size="sm" variant="ghost">
+                              Cancel
+                            </SubmitButton>
+                          </ActionForm>
+                        ) : null}
                         <ActionForm action={checkOutExeat}>
                           <input type="hidden" name="exeatId" value={e.id} />
                           <SubmitButton size="sm">Check out</SubmitButton>
@@ -236,21 +243,23 @@ export default async function ExeatsPage() {
           </Card>
         </div>
 
-        <Card className="h-fit">
-          <CardHeader>
-            <CardTitle>Raise an exeat</CardTitle>
-            <CardDescription>For a request made in person or by phone. It is approved at once and the family is told.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ActionForm action={requestExeat} resetOnSuccess className="flex flex-col gap-3">
-              <Field label="Boarder" htmlFor="student">
-                <StudentPicker />
-              </Field>
-              <ExeatFields />
-              <SubmitButton>Approve exeat</SubmitButton>
-            </ActionForm>
-          </CardContent>
-        </Card>
+        {approve ? (
+          <Card className="h-fit">
+            <CardHeader>
+              <CardTitle>Raise an exeat</CardTitle>
+              <CardDescription>For a request made in person or by phone. It is approved at once and the family is told.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ActionForm action={requestExeat} resetOnSuccess className="flex flex-col gap-3">
+                <Field label="Boarder" htmlFor="student">
+                  <StudentPicker />
+                </Field>
+                <ExeatFields />
+                <SubmitButton>Approve exeat</SubmitButton>
+              </ActionForm>
+            </CardContent>
+          </Card>
+        ) : null}
       </div>
     </div>
   )

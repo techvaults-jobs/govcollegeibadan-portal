@@ -1,5 +1,16 @@
 import Link from "next/link"
-import { AlertTriangle, BedDouble, HeartPulse, PackageCheck, ShoppingCart, Snowflake, TrendingUp, Wallet } from "lucide-react"
+import {
+  AlertTriangle,
+  BedDouble,
+  DoorOpen,
+  HeartPulse,
+  UserCheck,
+  PackageCheck,
+  ShoppingCart,
+  Snowflake,
+  TrendingUp,
+  Wallet,
+} from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { getCurrentTerm } from "@/lib/terms"
 import { formatDateTime, fullName, naira, now, startOfLagosDay } from "@/lib/utils"
@@ -389,5 +400,96 @@ async function ExeatSummary({ houseIds }: { houseIds: string[] }) {
         </ul>
       ) : null}
     </Card>
+  )
+}
+
+export async function SecurityDashboard({ aside }: { aside: React.ReactNode }) {
+  const today = startOfLagosDay()
+  const tomorrow = new Date(today.getTime() + 86_400_000)
+  const at = now()
+  const [onSite, visitorsToday, leaving, out] = await Promise.all([
+    prisma.visitor.findMany({ where: { signedOutAt: null }, orderBy: { signedInAt: "asc" }, take: 10 }),
+    prisma.visitor.count({ where: { signedInAt: { gte: today } } }),
+    prisma.exeat.findMany({
+      where: { status: "APPROVED", leaveAt: { lt: tomorrow } },
+      include: { student: { include: { classArm: true } } },
+      orderBy: { leaveAt: "asc" },
+    }),
+    prisma.exeat.findMany({ where: { status: "OUT" }, include: { student: true }, orderBy: { returnBy: "asc" } }),
+  ])
+  const late = out.filter((e) => e.returnBy < at)
+  return (
+    <Layout
+      stats={
+        <>
+          <Stat label="Visitors on site" value={onSite.length} tone="gold" icon={<UserCheck className="h-5 w-5" />} />
+          <Stat label="Visitors today" value={visitorsToday} />
+          <Stat label="Leaving on exeat today" value={leaving.length} icon={<DoorOpen className="h-5 w-5" />} />
+          <Stat label="Late back" value={late.length} hint={`${out.length} out on exeat`} tone="maroon" />
+        </>
+      }
+      main={
+        <>
+          <Card>
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle>Leaving on exeat today</CardTitle>
+              <CardLink href="/exeats">Check out</CardLink>
+            </CardHeader>
+            <ul className="divide-y border-t">
+              {leaving.length === 0 ? (
+                <li className="px-5 py-6 text-center text-sm text-muted-foreground">No approved exeats today.</li>
+              ) : null}
+              {leaving.map((e) => (
+                <li key={e.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm sm:px-5">
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{fullName(e.student)}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {e.student.classArm?.name} · collected by {e.collectorName}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{formatDateTime(e.leaveAt).split(", ").pop()}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <Card>
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle>Visitors on site</CardTitle>
+              <CardLink href="/visitors">Visitors&apos; book</CardLink>
+            </CardHeader>
+            <ul className="divide-y border-t">
+              {onSite.length === 0 ? <li className="px-5 py-6 text-center text-sm text-muted-foreground">No visitors on site.</li> : null}
+              {onSite.map((v) => (
+                <li key={v.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm sm:px-5">
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{v.name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {v.purpose} · {v.toSee}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{formatDateTime(v.signedInAt).split(", ").pop()}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          {late.length ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Late back from exeat</CardTitle>
+              </CardHeader>
+              <ul className="divide-y border-t">
+                {late.map((e) => (
+                  <li key={e.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm sm:px-5">
+                    <span className="font-medium">{fullName(e.student)}</span>
+                    <span className="text-xs text-maroon">due {formatDateTime(e.returnBy)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
+        </>
+      }
+      aside={aside}
+    />
   )
 }

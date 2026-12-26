@@ -58,3 +58,5 @@ export const EXEAT_TONE = {
   RETURNED: "success",
   CANCELLED: "muted",
 } as const
+
+export const VISIT_PURPOSES = ["Parent visit", "Official", "Delivery", "Interview", "Contractor", "Other"] as const

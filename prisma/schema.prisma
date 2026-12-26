@@ -25,6 +25,7 @@ enum UserRole {
   STORE_KEEPER // uniforms, books and store orders
   BUTTERY_OPERATOR // charges student cards at the buttery till
   NURSE // sick bay: records visits and treatment
+  SECURITY // the gate: visitors' book, exeat check-out and check-in
   PARENT
   STUDENT
 }
@@ -126,6 +127,7 @@ model Student {
   orders            StoreOrder[]
   sickBayVisits     SickBayVisit[]
   exeats            Exeat[]
+  visits            Visitor[]
   wallet            Wallet?
   attendance        Attendance[]
 
@@ -927,4 +929,22 @@ model Exeat {
 
   @@index([status, leaveAt])
   @@index([studentId])
+}
+
+/// The visitors' book at the gate.
+model Visitor {
+  id           String    @id @default(cuid())
+  name         String
+  phone        String?
+  purpose      String // Parent visit, Delivery, Official, Interview, Contractor, Other
+  toSee        String // the person or office being visited
+  studentId    String?
+  student      Student?  @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  badgeNo      String?
+  vehicle      String?
+  signedInAt   DateTime  @default(now())
+  signedOutAt  DateTime?
+  recordedById String
+
+  @@index([signedOutAt, signedInAt])
 }

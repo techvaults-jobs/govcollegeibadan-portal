@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils"
 import { navFor } from "./nav"
 
 type Hit = { title: string; subtitle?: string; href: string }
+
+const SEARCHES_RECORDS: UserRole[] = ["SUPER_ADMIN", "PRINCIPAL", "BURSAR", "TEACHER", "HOUSE_MASTER", "NURSE"]
 type Group = { label: string; items: Hit[] }
 
 /**
@@ -23,7 +25,8 @@ export function GlobalSearch({ role }: { role: UserRole }) {
   const [loading, setLoading] = useState(false)
   const [cursor, setCursor] = useState(0)
   const list = useRef<HTMLDivElement>(null)
-  const staff = role !== "PARENT" && role !== "STUDENT"
+  // Roles that can search records (students, invoices…); everyone else searches pages.
+  const staff = SEARCHES_RECORDS.includes(role)
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -95,7 +98,7 @@ export function GlobalSearch({ role }: { role: UserRole }) {
           aria-label="Search"
         >
           <Search className="h-5 w-5 shrink-0 text-navy md:h-4 md:w-4 md:text-muted-foreground" />
-          <span className="hidden flex-1 text-left md:inline">{staff ? "Search students, invoices…" : "Search the portal…"}</span>
+          <span className="hidden flex-1 text-left md:inline">{staff ? "Search students and more…" : "Search the portal…"}</span>
           <kbd className="hidden rounded border bg-muted px-1.5 font-mono text-[10px] md:inline">Ctrl K</kbd>
         </button>
       </DialogPrimitive.Trigger>
@@ -126,7 +129,7 @@ export function GlobalSearch({ role }: { role: UserRole }) {
                   go(flat[active])
                 }
               }}
-              placeholder={staff ? "Name, admission no., invoice or receipt number, page…" : "Fees, results, timetable…"}
+              placeholder={staff ? "Name, admission no., invoice or receipt number, page…" : "Which page? e.g. calendar"}
               className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground/70"
               aria-label="Search"
               enterKeyHint="go"

@@ -9,6 +9,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   STORE_KEEPER: "Store Keeper",
   BUTTERY_OPERATOR: "Buttery Operator",
   NURSE: "School Nurse",
+  SECURITY: "Gate Security",
   PARENT: "Parent / Guardian",
   STUDENT: "Student",
 }
@@ -41,6 +42,9 @@ const CAPABILITIES = {
   "hostel.manage": ["SUPER_ADMIN", "HOUSE_MASTER"],
   /** Approve exeats and check boarders out and in. */
   "exeat.manage": ["SUPER_ADMIN", "PRINCIPAL", "HOUSE_MASTER"],
+  /** Check approved exeats out and back in at the gate (not approve them). */
+  "exeat.gate": ["SUPER_ADMIN", "PRINCIPAL", "HOUSE_MASTER", "SECURITY"],
+  "visitors.manage": ["SUPER_ADMIN", "PRINCIPAL", "HOUSE_MASTER", "SECURITY"],
   "store.manage": ["SUPER_ADMIN", "STORE_KEEPER"],
   "store.view": ["SUPER_ADMIN", "PRINCIPAL", "BURSAR", "STORE_KEEPER"],
   "buttery.sell": ["SUPER_ADMIN", "BUTTERY_OPERATOR"],

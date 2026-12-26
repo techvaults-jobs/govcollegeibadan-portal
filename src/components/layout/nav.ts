@@ -1,5 +1,6 @@
 import type { UserRole } from "@prisma/client"
 import {
+  BookUser,
   PieChart,
   DoorOpen,
   HeartPulse,
@@ -39,6 +40,23 @@ export type NavSection = { title: string; items: NavItem[] }
 
 const ADMIN: UserRole[] = ["SUPER_ADMIN", "PRINCIPAL"]
 const FAMILY: UserRole[] = ["PARENT", "STUDENT"]
+/** Every role. The type check below stops the build if a role is added to the schema but not here. */
+const EVERYONE = [
+  "SUPER_ADMIN",
+  "PRINCIPAL",
+  "BURSAR",
+  "TEACHER",
+  "HOUSE_MASTER",
+  "STORE_KEEPER",
+  "BUTTERY_OPERATOR",
+  "NURSE",
+  "SECURITY",
+  "PARENT",
+  "STUDENT",
+] satisfies UserRole[]
+type MissingRole = Exclude<UserRole, (typeof EVERYONE)[number]>
+const everyRoleListed: [MissingRole] extends [never] ? true : MissingRole = true
+void everyRoleListed
 
 /**
  * The menu for each role. It mirrors the capabilities in lib/roles.ts; the
@@ -53,53 +71,20 @@ export const NAV: NavSection[] = [
         href: "/dashboard",
         label: "Dashboard",
         icon: LayoutDashboard,
-        roles: [
-          "SUPER_ADMIN",
-          "PRINCIPAL",
-          "BURSAR",
-          "TEACHER",
-          "HOUSE_MASTER",
-          "STORE_KEEPER",
-          "BUTTERY_OPERATOR",
-          "NURSE",
-          "PARENT",
-          "STUDENT",
-        ],
+        roles: EVERYONE,
       },
       { href: "/overview", label: "School Overview", icon: PieChart, roles: ["SUPER_ADMIN", "PRINCIPAL"] },
       {
         href: "/announcements",
         label: "Announcements",
         icon: Megaphone,
-        roles: [
-          "SUPER_ADMIN",
-          "PRINCIPAL",
-          "BURSAR",
-          "TEACHER",
-          "HOUSE_MASTER",
-          "STORE_KEEPER",
-          "BUTTERY_OPERATOR",
-          "NURSE",
-          "PARENT",
-          "STUDENT",
-        ],
+        roles: EVERYONE,
       },
       {
         href: "/calendar",
         label: "Calendar",
         icon: CalendarDays,
-        roles: [
-          "SUPER_ADMIN",
-          "PRINCIPAL",
-          "BURSAR",
-          "TEACHER",
-          "HOUSE_MASTER",
-          "STORE_KEEPER",
-          "BUTTERY_OPERATOR",
-          "NURSE",
-          "PARENT",
-          "STUDENT",
-        ],
+        roles: EVERYONE,
       },
       { href: "/messages", label: "Messages", icon: Send, roles: ["SUPER_ADMIN", "PRINCIPAL", "BURSAR", "TEACHER"] },
     ],
@@ -151,7 +136,8 @@ export const NAV: NavSection[] = [
   {
     title: "Boarding",
     items: [
-      { href: "/exeats", label: "Exeats", icon: DoorOpen, roles: ["SUPER_ADMIN", "PRINCIPAL", "HOUSE_MASTER"] },
+      { href: "/exeats", label: "Exeats", icon: DoorOpen, roles: ["SUPER_ADMIN", "PRINCIPAL", "HOUSE_MASTER", "SECURITY"] },
+      { href: "/visitors", label: "Visitors' Book", icon: BookUser, roles: ["SUPER_ADMIN", "PRINCIPAL", "HOUSE_MASTER", "SECURITY"] },
       { href: "/hostel", label: "Houses & Beds", icon: BedDouble, roles: ["SUPER_ADMIN", "PRINCIPAL", "HOUSE_MASTER", "BURSAR"] },
       {
         href: "/hostel/clearance",
@@ -194,6 +180,7 @@ const MOBILE_TABS: Record<UserRole, string[]> = {
   STORE_KEEPER: ["/dashboard", "/store/orders", "/store/products", "/announcements"],
   BUTTERY_OPERATOR: ["/dashboard", "/buttery", "/buttery/cards", "/announcements"],
   NURSE: ["/dashboard", "/sick-bay", "/students", "/calendar"],
+  SECURITY: ["/dashboard", "/visitors", "/exeats", "/announcements"],
   PARENT: ["/dashboard", "/my/fees", "/my/results", "/my/wallet"],
   STUDENT: ["/dashboard", "/my/timetable", "/my/results", "/my/wallet"],
 }
@@ -220,6 +207,7 @@ const SHORT_LABELS: Record<string, string> = {
   "/announcements": "News",
   "/sick-bay": "Sick bay",
   "/exeats": "Exeats",
+  "/visitors": "Visitors",
   "/overview": "Overview",
   "/calendar": "Calendar",
 }

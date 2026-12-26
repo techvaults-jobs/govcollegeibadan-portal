@@ -17,7 +17,17 @@ import { photoUrl, photoVersions } from "@/lib/photos"
 
 export const metadata: Metadata = { title: "Staff & Logins" }
 
-const ROLES = ["TEACHER", "PRINCIPAL", "BURSAR", "HOUSE_MASTER", "NURSE", "STORE_KEEPER", "BUTTERY_OPERATOR", "SUPER_ADMIN"] as const
+const ROLES = [
+  "TEACHER",
+  "PRINCIPAL",
+  "BURSAR",
+  "HOUSE_MASTER",
+  "NURSE",
+  "SECURITY",
+  "STORE_KEEPER",
+  "BUTTERY_OPERATOR",
+  "SUPER_ADMIN",
+] as const
 
 export default async function StaffPage({ searchParams }: { searchParams: Promise<{ photo?: string }> }) {
   const me = await requireCapability("staff.manage")
