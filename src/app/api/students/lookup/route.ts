@@ -8,11 +8,11 @@ export const dynamic = "force-dynamic"
 /** Active students by name or admission number, for pickers on staff forms. */
 export async function GET(request: Request) {
   const user = await getCurrentUser()
-  // The gate may look a student up for the visitors' book without seeing student records.
-  if (!user || !(can(user.role, "students.view") || can(user.role, "visitors.manage")))
-    return Response.json({ students: [] }, { status: 403 })
+  // The gate (visitors' book) and the library may look a student up without seeing student records.
+  if (!user || !(can(user.role, "students.view") || can(user.role, "visitors.manage") || can(user.role, "library.manage")))
+    return Response.json({ items: [] }, { status: 403 })
   const q = (new URL(request.url).searchParams.get("q") ?? "").trim().slice(0, 60)
-  if (q.length < 2) return Response.json({ students: [] })
+  if (q.length < 2) return Response.json({ items: [] })
   const words = q.split(/\s+/)
   const students = await prisma.student.findMany({
     where: {
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
     take: 8,
   })
   return Response.json({
-    students: students.map((s) => ({
+    items: students.map((s) => ({
       id: s.id,
       name: fullName(s),
       detail: [s.admissionNo, s.classArm?.name, s.house?.name, s.isBoarder ? "Boarder" : "Day"].filter(Boolean).join(" · "),

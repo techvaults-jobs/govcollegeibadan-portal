@@ -1,6 +1,7 @@
 import Link from "next/link"
 import {
   AlertTriangle,
+  BookOpen,
   BedDouble,
   DoorOpen,
   HeartPulse,
@@ -13,7 +14,7 @@ import {
 } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { getCurrentTerm } from "@/lib/terms"
-import { formatDateTime, fullName, naira, now, startOfLagosDay } from "@/lib/utils"
+import { formatDate, formatDateTime, fullName, lagosToday, naira, now, schoolDay, startOfLagosDay } from "@/lib/utils"
 import { OUTCOME_LABELS } from "@/lib/options"
 import { Stat } from "@/components/layout/page-header"
 import { Card, CardHeader, CardTitle } from "@/components/ui/card"
@@ -488,6 +489,57 @@ export async function SecurityDashboard({ aside }: { aside: React.ReactNode }) {
             </Card>
           ) : null}
         </>
+      }
+      aside={aside}
+    />
+  )
+}
+
+export async function LibraryDashboard({ aside }: { aside: React.ReactNode }) {
+  const today = schoolDay(lagosToday())!
+  const weekAhead = new Date(today.getTime() + 7 * 86_400_000)
+  const [titles, out, overdue, dueSoon] = await Promise.all([
+    prisma.book.count({ where: { isActive: true } }),
+    prisma.bookLoan.count({ where: { returnedAt: null } }),
+    prisma.bookLoan.findMany({
+      where: { returnedAt: null, dueOn: { lt: today } },
+      include: { book: true, student: { include: { classArm: true } } },
+      orderBy: { dueOn: "asc" },
+      take: 10,
+    }),
+    prisma.bookLoan.count({ where: { returnedAt: null, dueOn: { gte: today, lte: weekAhead } } }),
+  ])
+  return (
+    <Layout
+      stats={
+        <>
+          <Stat label="Titles" value={titles} icon={<BookOpen className="h-5 w-5" />} />
+          <Stat label="Out on loan" value={out} tone="gold" />
+          <Stat label="Due in 7 days" value={dueSoon} />
+          <Stat label="Overdue" value={overdue.length} tone="maroon" />
+        </>
+      }
+      main={
+        <Card>
+          <CardHeader className="flex-row items-center justify-between">
+            <CardTitle>Overdue books</CardTitle>
+            <CardLink href="/library">Loans</CardLink>
+          </CardHeader>
+          <ul className="divide-y border-t">
+            {overdue.length === 0 ? <li className="px-5 py-6 text-center text-sm text-muted-foreground">Nothing overdue.</li> : null}
+            {overdue.map((l) => (
+              <li key={l.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm sm:px-5">
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{l.book.title}</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {fullName(l.student)} · {l.student.classArm?.name}
+                  </span>
+                </span>
+                <span className="shrink-0 text-xs text-maroon">due {formatDate(l.dueOn)}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
       }
       aside={aside}
     />

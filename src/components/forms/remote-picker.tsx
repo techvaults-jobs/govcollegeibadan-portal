@@ -8,8 +8,10 @@ import { FORM_CLEARED } from "@/components/forms/action-form"
 
 type Found = { id: string; name: string; detail: string }
 
-/** Find a student by name or admission number; the chosen id goes in a hidden field. */
-export function StudentPicker({ name = "studentId", id = "student" }: { name?: string; id?: string }) {
+type Props = { endpoint: string; name: string; id: string; placeholder: string; again: string }
+
+/** Find a record by typing (students, books…); the chosen id goes in a hidden field. The endpoint answers `{ items }`. */
+export function RemotePicker({ endpoint, name, id, placeholder, again }: Props) {
   const [q, setQ] = useState("")
   const [found, setFound] = useState<Found[]>([])
   const [chosen, setChosen] = useState<Found | null>(null)
@@ -35,8 +37,8 @@ export function StudentPicker({ name = "studentId", id = "student" }: { name?: s
     const timer = setTimeout(async () => {
       setLoading(true)
       try {
-        const res = await fetch(`/api/students/lookup?q=${encodeURIComponent(q.trim())}`, { signal: controller.signal })
-        if (res.ok) setFound((await res.json()).students)
+        const res = await fetch(`${endpoint}?q=${encodeURIComponent(q.trim())}`, { signal: controller.signal })
+        if (res.ok) setFound((await res.json()).items)
       } catch {
         // Superseded by the next keystroke, or offline.
       } finally {
@@ -47,7 +49,7 @@ export function StudentPicker({ name = "studentId", id = "student" }: { name?: s
       clearTimeout(timer)
       controller.abort()
     }
-  }, [q, chosen])
+  }, [q, chosen, endpoint])
 
   const list = q.trim().length >= 2 && !chosen ? found : []
   const pick = (s: Found) => {
@@ -68,7 +70,7 @@ export function StudentPicker({ name = "studentId", id = "student" }: { name?: s
           type="button"
           onClick={() => (setChosen(null), setQ(""))}
           className="rounded p-1 text-muted-foreground hover:bg-muted"
-          aria-label="Choose another student"
+          aria-label={again}
         >
           <X className="h-4 w-4" />
         </button>
@@ -92,7 +94,7 @@ export function StudentPicker({ name = "studentId", id = "student" }: { name?: s
             pick(list[Math.min(cursor, list.length - 1)])
           }
         }}
-        placeholder="Type a name or admission number"
+        placeholder={placeholder}
         autoComplete="off"
         className={cn(fieldBase, "h-10")}
         role="combobox"
@@ -122,5 +124,18 @@ export function StudentPicker({ name = "studentId", id = "student" }: { name?: s
         </ul>
       ) : null}
     </div>
+  )
+}
+
+/** Find an active student by name or admission number. */
+export function StudentPicker({ name = "studentId", id = "student" }: { name?: string; id?: string }) {
+  return (
+    <RemotePicker
+      endpoint="/api/students/lookup"
+      name={name}
+      id={id}
+      placeholder="Type a name or admission number"
+      again="Choose another student"
+    />
   )
 }

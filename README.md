@@ -13,6 +13,7 @@ Styled after the school's own website: maroon `#680009`, navy `#002F67` and gold
 | **Due dates & payment plans** | "Due by" and "Overdue" on every bill | A fees due date per term; the bursar can give one family its own date (a payment plan, kept with a note); overdue filter on invoices, overdue total on the collections report, due date in the debtors spreadsheet |
 | **Exeats** | Request permission for a boarder to leave (dates, reason, who collects); told when it is approved or declined, when the child leaves and when they are back | House masters approve or decline (with a reason), check boarders out at the gate and back in; late returns flagged; staff can raise an exeat for a phone request |
 | **Staff leave** | | Every member of staff asks for leave (annual, sick, casual, maternity, paternity, study) with working days counted; the principal approves or declines with a reason; who is away today with the lessons to cover from the timetable; leave coming up; days taken this year |
+| **Library** | Library books each child has borrowed and when they are due back; a reminder when one is overdue | Librarian role: catalogue (title, author, ISBN, category, shelf, copies, copies on the shelf); lend to a student (up to 3 at a time, 14 days by default) and take returns; overdue list with days late and one-tap reminders to families |
 | **Gate** | | Gate Security role: visitors' book (sign in with purpose, who they are seeing, student visited, badge and vehicle; sign out; who is on site; long stays flagged; log by day); checks approved exeats out and back in without being able to approve them |
 | **Sick bay** | A notice when a child visits the sick bay (marked urgent for hospital or sent home) and when they are discharged | The nurse (or house master at night) records each visit: complaint, temperature, treatment, outcome; who is resting or at hospital now; discharge; common complaints over 14 days; blood group, allergies and conditions on every student's health card |
 | **School overview** | | For the principal: enrolment by year (boarders and day), fees collected by year, money received each week, results and pass rates by year, the best student in each year, attendance by year, houses, welfare (sick bay, exeats) and staff, on one page |
@@ -33,7 +34,7 @@ Mobile-first: on phones, every list becomes stacked cards, a bottom tab bar hold
 
 ### Roles
 
-`SUPER_ADMIN`, `PRINCIPAL`, `BURSAR`, `TEACHER`, `HOUSE_MASTER`, `NURSE`, `SECURITY`, `STORE_KEEPER`, `BUTTERY_OPERATOR`, `PARENT`, `STUDENT`. What each role may do is defined once in `src/lib/roles.ts` and checked on every page and every server action, not just in the menu.
+`SUPER_ADMIN`, `PRINCIPAL`, `BURSAR`, `TEACHER`, `HOUSE_MASTER`, `NURSE`, `SECURITY`, `LIBRARIAN`, `STORE_KEEPER`, `BUTTERY_OPERATOR`, `PARENT`, `STUDENT`. What each role may do is defined once in `src/lib/roles.ts` and checked on every page and every server action, not just in the menu.
 
 ## Stack
 
@@ -62,6 +63,7 @@ Demo logins (password `Demo-GCI-2026` locally; in production the demo loads only
 | Buttery operator | `buttery@gci.demo` (card `6201 0000 0001`, PIN `2580`) |
 | School nurse | `nurse@gci.demo` |
 | Gate security | `security@gci.demo` |
+| Librarian | `librarian@gci.demo` |
 | Parent | `parent@gci.demo` |
 | Student | `gci/2026/0001` |
 | Super admin | `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` from `.env` (must change password at first sign-in) |

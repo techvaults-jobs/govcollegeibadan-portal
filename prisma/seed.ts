@@ -1046,6 +1046,54 @@ async function seedDemoExtras() {
     console.log("✔ Demo staff leave")
   }
 
+  if (!(await prisma.user.findUnique({ where: { email: "librarian@gci.demo" } }))) {
+    const librarian = await makeUser(
+      { email: "librarian@gci.demo", name: "Esther Adewumi", role: "LIBRARIAN" },
+      await bcrypt.hash(chosen || "Demo-GCI-2026", 10)
+    )
+    await prisma.staff.upsert({
+      where: { userId: librarian.id },
+      create: { userId: librarian.id, staffNo: "GCI/STF/092", title: "Mrs", designation: "Librarian" },
+      update: {},
+    })
+    const books: [string, string, string, string, number][] = [
+      ["Things Fall Apart", "Chinua Achebe", "Fiction", "A1", 6],
+      ["Arrow of God", "Chinua Achebe", "Fiction", "A1", 3],
+      ["The Lion and the Jewel", "Wole Soyinka", "Fiction", "A2", 4],
+      ["Half of a Yellow Sun", "Chimamanda Ngozi Adichie", "Fiction", "A2", 3],
+      ["The Joys of Motherhood", "Buchi Emecheta", "Fiction", "A3", 2],
+      ["Purple Hibiscus", "Chimamanda Ngozi Adichie", "Fiction", "A3", 4],
+      ["New General Mathematics SS1", "M. F. Macrae", "Mathematics", "M1", 10],
+      ["Further Mathematics Project", "Tuttuh-Adegun", "Mathematics", "M1", 4],
+      ["New School Physics", "M. W. Anyakoha", "Sciences", "S1", 6],
+      ["New School Chemistry", "Osei Yaw Ababio", "Sciences", "S1", 6],
+      ["Modern Biology", "Sarojini Ramalingam", "Sciences", "S2", 6],
+      ["Oxford Advanced Learner's Dictionary", "A. S. Hornby", "Reference", "R1", 3],
+      ["Atlas for Nigeria", "Macmillan", "Reference", "R1", 2],
+      ["Countdown to WASSCE English", "Ayo Akano", "English", "E1", 5],
+      ["A History of Nigeria", "Toyin Falola", "History", "H1", 2],
+      ["Ìtàn Àròsọ Yorùbá", "D. O. Fagunwa", "Languages", "L1", 3],
+    ]
+    await prisma.book.createMany({
+      data: books.map(([title, author, category, shelf, copies]) => ({ title, author, category, shelf, copies })),
+    })
+    const catalogue = await prisma.book.findMany({ orderBy: { title: "asc" } })
+    const readers = await prisma.student.findMany({ where: { status: "ACTIVE" }, orderBy: { admissionNo: "asc" }, take: 8 })
+    const day = (offset: number) =>
+      new Date(new Date(`${new Date(Date.now() + 3_600_000).toISOString().slice(0, 10)}T00:00:00Z`).getTime() + offset * 86_400_000)
+    await prisma.bookLoan.createMany({
+      data: readers.map((r, i) => ({
+        bookId: catalogue[(i * 3) % catalogue.length].id,
+        studentId: r.id,
+        borrowedAt: day(-10 - i * 2),
+        dueOn: day(4 - i * 2),
+        returnedAt: i === 7 ? day(-1) : null,
+        issuedById: librarian.id,
+      })),
+    })
+    console.log("✔ Demo librarian (librarian@gci.demo), books and loans")
+  }
+
   if ((await prisma.attendance.count()) === 0) {
     const first = await prisma.term.findFirst({ where: { name: "FIRST", session: { isCurrent: true } } })
     const marker = await prisma.user.findUnique({ where: { email: "teacher@gci.demo" } })

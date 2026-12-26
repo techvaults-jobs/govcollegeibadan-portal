@@ -20,6 +20,7 @@ import { saveClassTimetable } from "../src/lib/timetable"
 import { isOverdue, workingDays } from "../src/lib/utils"
 import { suggestedPromotion } from "../src/lib/reports"
 import { decodePhoto } from "../src/lib/photos"
+import { issueBook, MAX_LOANS } from "../src/lib/library"
 
 if (process.env.NODE_ENV === "production") {
   console.error("check-money refuses to run with NODE_ENV=production.")
@@ -76,10 +77,13 @@ async function main() {
   const student = await prisma.student.create({
     data: { admissionNo: `CHECK/${tag}`, firstName: "Check", lastName: tag, classArmId: arm.id, isBoarder: true },
   })
-  const created: { items: string[]; products: string[]; timetable?: { userId: string; subjectId: string; armIds: string[] } } = {
-    items: [],
-    products: [],
-  }
+  const created: {
+    items: string[]
+    products: string[]
+    books: string[]
+    students: string[]
+    timetable?: { userId: string; subjectId: string; armIds: string[] }
+  } = { items: [], products: [], books: [], students: [] }
 
   try {
     console.log("\nInvoices")
@@ -421,6 +425,31 @@ async function main() {
     check("a weekend alone is no working days", workingDays(d("2027-01-09"), d("2027-01-10")) === 0)
     check("Friday to Monday is two working days", workingDays(d("2027-01-08"), d("2027-01-11")) === 2)
 
+    console.log("\nLibrary")
+    const book = await prisma.book.create({ data: { title: `Check ${tag}`, copies: 1 } })
+    created.books.push(book.id)
+    const reader2 = await prisma.student.create({ data: { admissionNo: `CHECK/${tag}/2`, firstName: "Reader", lastName: tag } })
+    created.students.push(reader2.id)
+    const due = new Date(Date.now() + 7 * 86_400_000)
+    const lends = await Promise.allSettled([
+      issueBook({ bookId: book.id, studentId: student.id, dueOn: due, issuedById: operator.id }),
+      issueBook({ bookId: book.id, studentId: reader2.id, dueOn: due, issuedById: operator.id }),
+    ])
+    check(
+      "two librarians lending the last copy at once: only one loan is made",
+      lends.filter((r) => r.status === "fulfilled").length === 1,
+      lends.map((r) => r.status)
+    )
+    const more = await Promise.all([1, 2, 3].map((n) => prisma.book.create({ data: { title: `Check ${tag} ${n}`, copies: 5 } })))
+    created.books.push(...more.map((b) => b.id))
+    const holder = (await prisma.bookLoan.findFirstOrThrow({ where: { bookId: book.id } })).studentId
+    await issueBook({ bookId: more[0].id, studentId: holder, dueOn: due, issuedById: operator.id })
+    await issueBook({ bookId: more[1].id, studentId: holder, dueOn: due, issuedById: operator.id })
+    check(
+      `a student cannot have more than ${MAX_LOANS} books out`,
+      (await refused(issueBook({ bookId: more[2].id, studentId: holder, dueOn: due, issuedById: operator.id }))) !== null
+    )
+
     console.log("\nFees and grading")
     check(
       "a boarders-only fee skips day students",
@@ -447,6 +476,8 @@ async function main() {
       where: { OR: [{ invoice: { studentId: student.id } }, { wallet: { studentId: student.id } }, { order: { studentId: student.id } }] },
     })
     await prisma.student.delete({ where: { id: student.id } })
+    await prisma.student.deleteMany({ where: { id: { in: created.students } } })
+    await prisma.book.deleteMany({ where: { id: { in: created.books } } })
     await prisma.product.deleteMany({ where: { id: { in: created.products } } })
     if (created.timetable) {
       await prisma.classArm.deleteMany({ where: { id: { in: created.timetable.armIds } } })

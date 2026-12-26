@@ -12,6 +12,7 @@ import { SetupChecklist } from "@/components/dashboard/setup-checklist"
 import {
   BoardingDashboard,
   ButteryDashboard,
+  LibraryDashboard,
   NurseDashboard,
   SecurityDashboard,
   StoreDashboard,
@@ -51,6 +52,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <StoreDashboard aside={<Aside user={user} />} />
       ) : user.role === "BUTTERY_OPERATOR" ? (
         <ButteryDashboard aside={<Aside user={user} />} />
+      ) : user.role === "LIBRARIAN" ? (
+        <LibraryDashboard aside={<Aside user={user} />} />
       ) : user.role === "SECURITY" ? (
         <SecurityDashboard aside={<Aside user={user} />} />
       ) : user.role === "NURSE" ? (
@@ -403,6 +406,7 @@ function QuickLinks({ role }: { role: CurrentUser["role"] }) {
     { href: "/sick-bay", label: "Record a sick bay visit", show: can(role, "health.record") },
     { href: "/exeats", label: "Exeats", show: can(role, "exeat.gate") },
     { href: "/leave", label: "Staff leave", show: can(role, "leave.approve") },
+    { href: "/library", label: "Lend a book", show: can(role, "library.manage") },
     { href: "/visitors", label: "Sign a visitor in", show: can(role, "visitors.manage") },
     { href: "/store/orders", label: "Store orders", show: can(role, "store.manage") },
     { href: "/buttery", label: "Open the buttery till", show: can(role, "buttery.sell") },

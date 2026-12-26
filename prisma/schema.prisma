@@ -26,6 +26,7 @@ enum UserRole {
   BUTTERY_OPERATOR // charges student cards at the buttery till
   NURSE // sick bay: records visits and treatment
   SECURITY // the gate: visitors' book, exeat check-out and check-in
+  LIBRARIAN // the library: catalogue, loans and returns
   PARENT
   STUDENT
 }
@@ -129,6 +130,7 @@ model Student {
   sickBayVisits     SickBayVisit[]
   exeats            Exeat[]
   visits            Visitor[]
+  bookLoans         BookLoan[]
   wallet            Wallet?
   attendance        Attendance[]
 
@@ -987,4 +989,36 @@ model LeaveRequest {
 
   @@index([status, startsOn])
   @@index([staffId])
+}
+
+/// A title in the school library; `copies` is how many the library owns.
+model Book {
+  id        String     @id @default(cuid())
+  title     String
+  author    String?
+  isbn      String?    @unique
+  category  String     @default("General")
+  shelf     String?
+  copies    Int        @default(1)
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  loans     BookLoan[]
+
+  @@index([title])
+}
+
+/// A book lent to a student; open until `returnedAt` is set.
+model BookLoan {
+  id         String    @id @default(cuid())
+  bookId     String
+  book       Book      @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  studentId  String
+  student    Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  borrowedAt DateTime  @default(now())
+  dueOn      DateTime  @db.Date
+  returnedAt DateTime?
+  issuedById String
+
+  @@index([bookId, returnedAt])
+  @@index([studentId, returnedAt])
 }
