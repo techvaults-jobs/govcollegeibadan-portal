@@ -6,23 +6,30 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { signOut } from "next-auth/react"
 import type { UserRole } from "@prisma/client"
-import { Bell, LogOut, Menu, UserCircle2, X } from "lucide-react"
+import { LogOut, Menu, UserCircle2, X } from "lucide-react"
 import { Brand } from "./brand"
 import { SidebarNav } from "./sidebar"
 import { mobileTabsFor, NAV } from "./nav"
 import { clearOfflinePages, InstallPrompt } from "./pwa"
 import { GlobalSearch } from "./global-search"
+import { AccountMenu, NotificationMenu, type RecentNotice } from "./header-menus"
 import { ROLE_LABELS } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 
-type Props = { user: { name: string; role: UserRole }; termLabel: string | null; unread: number; children: React.ReactNode }
+type Props = {
+  user: { name: string; role: UserRole }
+  termLabel: string | null
+  unread: number
+  recent: RecentNotice[]
+  children: React.ReactNode
+}
 
 function leave() {
   clearOfflinePages()
   signOut({ callbackUrl: "/login" })
 }
 
-export function AppShell({ user, termLabel, unread, children }: Props) {
+export function AppShell({ user, termLabel, unread, recent, children }: Props) {
   const [open, setOpen] = useState(false)
   // No page scroll behind an open drawer.
   useEffect(() => {
@@ -103,32 +110,8 @@ export function AppShell({ user, termLabel, unread, children }: Props) {
           ) : null}
           <div className="ml-auto flex items-center gap-1 sm:gap-3">
             <GlobalSearch role={user.role} />
-            <Link
-              href="/notifications"
-              className="relative rounded-md p-2 text-navy hover:bg-muted"
-              aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
-            >
-              <Bell className="h-5 w-5" />
-              {unread ? (
-                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-maroon px-1 text-[10px] font-bold leading-none text-white">
-                  {unread > 99 ? "99+" : unread}
-                </span>
-              ) : null}
-            </Link>
-            <Link href="/account" className="flex items-center gap-2 rounded-md p-1.5 text-sm hover:bg-muted" aria-label="My account">
-              <UserCircle2 className="h-7 w-7 text-navy" />
-              <span className="hidden flex-col leading-tight sm:flex">
-                <span className="max-w-[12rem] truncate font-semibold text-navy">{user.name}</span>
-                <span className="text-xs text-muted-foreground">{ROLE_LABELS[user.role]}</span>
-              </span>
-            </Link>
-            <button
-              onClick={leave}
-              className="hidden items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-maroon sm:inline-flex"
-            >
-              <LogOut className="h-4 w-4" />
-              Sign out
-            </button>
+            <NotificationMenu unread={unread} recent={recent} />
+            <AccountMenu name={user.name} role={user.role} onSignOut={leave} />
           </div>
         </div>
       </header>

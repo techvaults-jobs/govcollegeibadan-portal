@@ -18,7 +18,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           {first ? "Welcome to the GCI Portal. " : ""}You are using a temporary password. Choose your own password to continue.
         </p>
       ) : null}
-      <Card>
+      <Card id="password" className="scroll-mt-24">
         <CardHeader>
           <CardTitle>Change password</CardTitle>
           <CardDescription>At least 8 characters, with letters and numbers. You will sign in again afterwards.</CardDescription>
