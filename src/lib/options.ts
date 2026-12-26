@@ -60,3 +60,13 @@ export const EXEAT_TONE = {
 } as const
 
 export const VISIT_PURPOSES = ["Parent visit", "Official", "Delivery", "Interview", "Contractor", "Other"] as const
+
+export const LEAVE_LABELS = {
+  ANNUAL: "Annual leave",
+  SICK: "Sick leave",
+  CASUAL: "Casual leave",
+  MATERNITY: "Maternity leave",
+  PATERNITY: "Paternity leave",
+  STUDY: "Study leave",
+  OTHER: "Other",
+} as const

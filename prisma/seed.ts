@@ -1002,6 +1002,50 @@ async function seedDemoExtras() {
     console.log("✔ Demo security (security@gci.demo) and visitors")
   }
 
+  if ((await prisma.leaveRequest.count()) === 0) {
+    const [t2, t3, t4] = await Promise.all(
+      ["teacher2@gci.demo", "teacher3@gci.demo", "teacher4@gci.demo"].map((email) => prisma.staff.findFirst({ where: { user: { email } } }))
+    )
+    const principal = await prisma.user.findUniqueOrThrow({ where: { email: "principal@gci.demo" } })
+    const day = (offset: number) => {
+      const d = new Date(`${new Date(Date.now() + 3_600_000).toISOString().slice(0, 10)}T00:00:00Z`)
+      return new Date(d.getTime() + offset * 86_400_000)
+    }
+    const rows = [
+      t2 && {
+        staffId: t2.id,
+        type: "CASUAL" as const,
+        startsOn: day(5),
+        endsOn: day(6),
+        days: 2,
+        reason: "Family event in Abeokuta",
+        coverNote: "Mr Akanbi will cover JSS 2 Maths",
+      },
+      t3 && {
+        staffId: t3.id,
+        type: "SICK" as const,
+        startsOn: day(-1),
+        endsOn: day(3),
+        days: 3,
+        reason: "Malaria, doctor's note attached",
+        status: "APPROVED" as const,
+        decidedById: principal.id,
+      },
+      t4 && {
+        staffId: t4.id,
+        type: "STUDY" as const,
+        startsOn: day(14),
+        endsOn: day(18),
+        days: 5,
+        reason: "WAEC examiners' coordination",
+        status: "APPROVED" as const,
+        decidedById: principal.id,
+      },
+    ].filter((r): r is NonNullable<typeof r> => Boolean(r))
+    await prisma.leaveRequest.createMany({ data: rows })
+    console.log("✔ Demo staff leave")
+  }
+
   if ((await prisma.attendance.count()) === 0) {
     const first = await prisma.term.findFirst({ where: { name: "FIRST", session: { isCurrent: true } } })
     const marker = await prisma.user.findUnique({ where: { email: "teacher@gci.demo" } })

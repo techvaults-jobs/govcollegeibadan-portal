@@ -17,7 +17,7 @@ import { hostelFeePaid, feeApplies, adjustInvoice, removeAdjustment } from "../s
 import { validWebhookSignature } from "../src/lib/paystack"
 import { gradeFor, rankWithTies, scoreRow } from "../src/lib/grading"
 import { saveClassTimetable } from "../src/lib/timetable"
-import { isOverdue } from "../src/lib/utils"
+import { isOverdue, workingDays } from "../src/lib/utils"
 import { suggestedPromotion } from "../src/lib/reports"
 import { decodePhoto } from "../src/lib/photos"
 
@@ -414,6 +414,12 @@ async function main() {
       "anything but image/jpeg is refused",
       (await refused(Promise.resolve().then(() => decodePhoto("data:image/svg+xml;base64,PHN2Zz4=")))) !== null
     )
+
+    console.log("\nLeave")
+    const d = (iso: string) => new Date(`${iso}T00:00:00Z`)
+    check("Monday to Friday is five working days", workingDays(d("2027-01-04"), d("2027-01-08")) === 5)
+    check("a weekend alone is no working days", workingDays(d("2027-01-09"), d("2027-01-10")) === 0)
+    check("Friday to Monday is two working days", workingDays(d("2027-01-08"), d("2027-01-11")) === 2)
 
     console.log("\nFees and grading")
     check(

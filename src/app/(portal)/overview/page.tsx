@@ -35,43 +35,45 @@ export default async function OverviewPage() {
   ])
   const weeksAgo = new Date(today.getTime() - 7 * 8 * DAY_MS)
 
-  const [enrolment, houses, fees, weekly, results, attendance, sick30, sickOpen, exeatsOut, exeatsWaiting, staff] = await Promise.all([
-    prisma.$queryRaw<{ level: ClassLevel; boarder: boolean; n: number }[]>`
+  const [enrolment, houses, fees, weekly, results, attendance, sick30, sickOpen, exeatsOut, exeatsWaiting, staff, onLeave] =
+    await Promise.all([
+      prisma.$queryRaw<{ level: ClassLevel; boarder: boolean; n: number }[]>`
       SELECT c.level, s."isBoarder" AS boarder, COUNT(*)::int AS n
       FROM "Student" s JOIN "ClassArm" c ON c.id = s."classArmId"
       WHERE s.status = 'ACTIVE' GROUP BY 1, 2`,
-    prisma.house.findMany({ include: { _count: { select: { students: { where: { status: "ACTIVE" } } } } }, orderBy: { name: "asc" } }),
-    term
-      ? prisma.$queryRaw<{ level: ClassLevel; billed: bigint; paid: bigint }[]>`
+      prisma.house.findMany({ include: { _count: { select: { students: { where: { status: "ACTIVE" } } } } }, orderBy: { name: "asc" } }),
+      term
+        ? prisma.$queryRaw<{ level: ClassLevel; billed: bigint; paid: bigint }[]>`
           SELECT c.level, SUM(i."totalKobo")::bigint AS billed, SUM(i."paidKobo")::bigint AS paid
           FROM "Invoice" i JOIN "Student" s ON s.id = i."studentId" JOIN "ClassArm" c ON c.id = s."classArmId"
           WHERE i."termId" = ${term.id} AND i.status <> 'CANCELLED' GROUP BY 1`
-      : [],
-    prisma.$queryRaw<{ week: Date; kobo: bigint }[]>`
+        : [],
+      prisma.$queryRaw<{ week: Date; kobo: bigint }[]>`
       SELECT date_trunc('week', ("paidAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Africa/Lagos')::date AS week, SUM("amountKobo")::bigint AS kobo
       FROM "Payment" WHERE status = 'SUCCESS' AND "paidAt" >= ${weeksAgo} GROUP BY 1`,
-    resultsTerm
-      ? prisma.termReport.findMany({
-          where: { termId: resultsTerm.id, status: "PUBLISHED" },
-          select: {
-            average: true,
-            classArmName: true,
-            student: { select: { id: true, firstName: true, lastName: true, otherNames: true } },
-          },
-        })
-      : [],
-    attendanceTerm
-      ? prisma.$queryRaw<{ level: ClassLevel; total: number; present: number }[]>`
+      resultsTerm
+        ? prisma.termReport.findMany({
+            where: { termId: resultsTerm.id, status: "PUBLISHED" },
+            select: {
+              average: true,
+              classArmName: true,
+              student: { select: { id: true, firstName: true, lastName: true, otherNames: true } },
+            },
+          })
+        : [],
+      attendanceTerm
+        ? prisma.$queryRaw<{ level: ClassLevel; total: number; present: number }[]>`
           SELECT c.level, COUNT(*)::int AS total, (COUNT(*) FILTER (WHERE a.status IN ('PRESENT', 'LATE')))::int AS present
           FROM "Attendance" a JOIN "Student" s ON s.id = a."studentId" JOIN "ClassArm" c ON c.id = s."classArmId"
           WHERE a."termId" = ${attendanceTerm.id} GROUP BY 1`
-      : [],
-    prisma.sickBayVisit.count({ where: { seenAt: { gte: new Date(today.getTime() - 29 * DAY_MS) } } }),
-    prisma.sickBayVisit.count({ where: { dischargedAt: null } }),
-    prisma.exeat.findMany({ where: { status: "OUT" }, select: { returnBy: true } }),
-    prisma.exeat.count({ where: { status: "REQUESTED" } }),
-    prisma.user.groupBy({ by: ["role"], where: { isActive: true, role: { notIn: ["PARENT", "STUDENT"] } }, _count: true }),
-  ])
+        : [],
+      prisma.sickBayVisit.count({ where: { seenAt: { gte: new Date(today.getTime() - 29 * DAY_MS) } } }),
+      prisma.sickBayVisit.count({ where: { dischargedAt: null } }),
+      prisma.exeat.findMany({ where: { status: "OUT" }, select: { returnBy: true } }),
+      prisma.exeat.count({ where: { status: "REQUESTED" } }),
+      prisma.user.groupBy({ by: ["role"], where: { isActive: true, role: { notIn: ["PARENT", "STUDENT"] } }, _count: true }),
+      prisma.leaveRequest.count({ where: { status: "APPROVED", startsOn: { lte: today }, endsOn: { gte: today } } }),
+    ])
 
   const count = (level: ClassLevel, boarder: boolean) => enrolment.find((e) => e.level === level && e.boarder === boarder)?.n ?? 0
   const students = enrolment.reduce((n, e) => n + e.n, 0)
@@ -298,7 +300,18 @@ export default async function OverviewPage() {
         <Card>
           <CardHeader>
             <CardTitle>Staff</CardTitle>
-            <CardDescription>{staffCount} active staff logins.</CardDescription>
+            <CardDescription>
+              {staffCount} active staff logins
+              {onLeave ? (
+                <>
+                  {" · "}
+                  <Link href="/leave" className="text-secondary hover:underline">
+                    {onLeave} on leave today
+                  </Link>
+                </>
+              ) : null}
+              .
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <Bars

@@ -99,3 +99,13 @@ export function isOverdue(invoice: { status: string; dueDate: Date | null }, now
 export function now() {
   return new Date()
 }
+
+/** Monday-to-Friday days from one school day to another, both included (dates at midnight UTC). */
+export function workingDays(start: Date, end: Date) {
+  let days = 0
+  for (let t = start.getTime(); t <= end.getTime(); t += 86_400_000) {
+    const day = new Date(t).getUTCDay()
+    if (day !== 0 && day !== 6) days++
+  }
+  return days
+}

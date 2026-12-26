@@ -402,6 +402,7 @@ function QuickLinks({ role }: { role: CurrentUser["role"] }) {
     { href: "/hostel/clearance", label: "Resumption check", show: can(role, "hostel.manage") },
     { href: "/sick-bay", label: "Record a sick bay visit", show: can(role, "health.record") },
     { href: "/exeats", label: "Exeats", show: can(role, "exeat.gate") },
+    { href: "/leave", label: "Staff leave", show: can(role, "leave.approve") },
     { href: "/visitors", label: "Sign a visitor in", show: can(role, "visitors.manage") },
     { href: "/store/orders", label: "Store orders", show: can(role, "store.manage") },
     { href: "/buttery", label: "Open the buttery till", show: can(role, "buttery.sell") },

@@ -55,6 +55,7 @@ const CAPABILITIES = {
   "messages.send": ["SUPER_ADMIN", "PRINCIPAL", "BURSAR", "TEACHER"],
   "audit.view": ["SUPER_ADMIN", "PRINCIPAL"],
   "overview.view": ["SUPER_ADMIN", "PRINCIPAL"],
+  "leave.approve": ["SUPER_ADMIN", "PRINCIPAL"],
   "settings.manage": ["SUPER_ADMIN", "PRINCIPAL", "BURSAR"],
   "family.view": ["PARENT", "STUDENT"],
   /** Record sick bay visits. House masters may record at night when the nurse is off duty. */

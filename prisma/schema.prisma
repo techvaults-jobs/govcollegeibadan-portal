@@ -69,6 +69,7 @@ model Staff {
   formClasses    ClassArm[]     @relation("FormTeacher")
   teaching       ClassSubject[]
   housesMastered House[]        @relation("HouseMaster")
+  leaveRequests  LeaveRequest[]
   scoresEntered  Score[]
 }
 
@@ -947,4 +948,43 @@ model Visitor {
   recordedById String
 
   @@index([signedOutAt, signedInAt])
+}
+
+enum LeaveType {
+  ANNUAL
+  SICK
+  CASUAL
+  MATERNITY
+  PATERNITY
+  STUDY
+  OTHER
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  CANCELLED
+}
+
+/// A staff member's request for time off, decided by the principal.
+model LeaveRequest {
+  id           String      @id @default(cuid())
+  staffId      String
+  staff        Staff       @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  type         LeaveType
+  startsOn     DateTime    @db.Date
+  endsOn       DateTime    @db.Date
+  /// Working days (Monday to Friday) in the period.
+  days         Int
+  reason       String
+  coverNote    String?
+  status       LeaveStatus @default(PENDING)
+  decidedById  String?
+  decisionNote String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([status, startsOn])
+  @@index([staffId])
 }

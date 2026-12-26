@@ -1,5 +1,6 @@
 import type { UserRole } from "@prisma/client"
 import {
+  Plane,
   BookUser,
   PieChart,
   DoorOpen,
@@ -87,6 +88,7 @@ export const NAV: NavSection[] = [
         roles: EVERYONE,
       },
       { href: "/messages", label: "Messages", icon: Send, roles: ["SUPER_ADMIN", "PRINCIPAL", "BURSAR", "TEACHER"] },
+      { href: "/leave", label: "Leave", icon: Plane, roles: EVERYONE.filter((r) => r !== "PARENT" && r !== "STUDENT") },
     ],
   },
   {
