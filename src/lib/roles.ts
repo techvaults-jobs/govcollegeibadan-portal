@@ -29,6 +29,7 @@ const CAPABILITIES = {
   "results.compile": ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"],
   "attendance.mark": ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"],
   "students.import": ["SUPER_ADMIN", "PRINCIPAL"],
+  "timetable.manage": ["SUPER_ADMIN", "PRINCIPAL"],
   "results.publish": ["SUPER_ADMIN", "PRINCIPAL"],
   "fees.view": ["SUPER_ADMIN", "PRINCIPAL", "BURSAR"],
   "fees.manage": ["SUPER_ADMIN", "BURSAR"],

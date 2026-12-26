@@ -16,6 +16,7 @@ import { chargeCard, CardError, MAX_PIN_TRIES } from "../src/lib/wallet"
 import { hostelFeePaid, feeApplies, adjustInvoice, removeAdjustment } from "../src/lib/invoices"
 import { validWebhookSignature } from "../src/lib/paystack"
 import { gradeFor, rankWithTies, scoreRow } from "../src/lib/grading"
+import { saveClassTimetable } from "../src/lib/timetable"
 
 if (process.env.NODE_ENV === "production") {
   console.error("check-money refuses to run with NODE_ENV=production.")
@@ -72,7 +73,10 @@ async function main() {
   const student = await prisma.student.create({
     data: { admissionNo: `CHECK/${tag}`, firstName: "Check", lastName: tag, classArmId: arm.id, isBoarder: true },
   })
-  const created: { items: string[]; products: string[] } = { items: [], products: [] }
+  const created: { items: string[]; products: string[]; timetable?: { userId: string; subjectId: string; armIds: string[] } } = {
+    items: [],
+    products: [],
+  }
 
   try {
     console.log("\nInvoices")
@@ -308,6 +312,38 @@ async function main() {
       { afterReversal, reversalTxn }
     )
 
+    console.log("\nTimetable")
+    const tTeacher = await prisma.user.create({ data: { email: `${tag.toLowerCase()}@check.test`, name: `Check ${tag}`, role: "TEACHER", password: "x" } })
+    const tStaff = await prisma.staff.create({ data: { userId: tTeacher.id, staffNo: `CHK/${tag}` } })
+    const tSubject = await prisma.subject.create({ data: { name: `Check ${tag}`, code: tag, forJunior: true, forSenior: false } })
+    const [armA, armB] = await Promise.all(
+      ["1", "2"].map((n) => prisma.classArm.create({ data: { name: `Check ${tag}${n}`, level: "JSS1", arm: `${tag}${n}`, unit: "JSS_I" } }))
+    )
+    created.timetable = { userId: tTeacher.id, subjectId: tSubject.id, armIds: [armA.id, armB.id] }
+    const [offerA, offerB] = await Promise.all(
+      [armA, armB].map((a) => prisma.classSubject.create({ data: { classArmId: a.id, subjectId: tSubject.id, teacherId: tStaff.id } }))
+    )
+    const lesson = await prisma.period.findFirst({ where: { isBreak: false } })
+    const rest = await prisma.period.findFirst({ where: { isBreak: true } })
+    if (lesson) {
+      await saveClassTimetable(armA.id, [{ day: "MON", periodId: lesson.id, classSubjectId: offerA.id }])
+      const clash = await refused(saveClassTimetable(armB.id, [{ day: "MON", periodId: lesson.id, classSubjectId: offerB.id }]))
+      check("a teacher cannot be timetabled in two classes in the same period", clash !== null && /clash/i.test(clash), clash)
+      check("a refused timetable saves nothing", (await prisma.timetableSlot.count({ where: { classArmId: armB.id } })) === 0)
+      await saveClassTimetable(armB.id, [{ day: "TUE", periodId: lesson.id, classSubjectId: offerB.id }])
+      check("the same teacher in another period is fine", (await prisma.timetableSlot.count({ where: { classArmId: armB.id } })) === 1)
+      check(
+        "a subject the class does not take is refused",
+        (await refused(saveClassTimetable(armB.id, [{ day: "WED", periodId: lesson.id, classSubjectId: offerA.id }]))) !== null
+      )
+    }
+    if (rest) {
+      check(
+        "a lesson in a break is refused",
+        (await refused(saveClassTimetable(armA.id, [{ day: "MON", periodId: rest.id, classSubjectId: offerA.id }]))) !== null
+      )
+    }
+
     console.log("\nFees and grading")
     check(
       "a boarders-only fee skips day students",
@@ -335,6 +371,11 @@ async function main() {
     })
     await prisma.student.delete({ where: { id: student.id } })
     await prisma.product.deleteMany({ where: { id: { in: created.products } } })
+    if (created.timetable) {
+      await prisma.classArm.deleteMany({ where: { id: { in: created.timetable.armIds } } })
+      await prisma.subject.delete({ where: { id: created.timetable.subjectId } })
+      await prisma.user.delete({ where: { id: created.timetable.userId } })
+    }
     await prisma.butteryItem.deleteMany({ where: { id: { in: created.items } } })
   }
 

@@ -14,7 +14,8 @@ Styled after the school's own website: maroon `#680009`, navy `#002F67` and gold
 | **Hostel** | The boarder's resumption list opens once the hostel fee is paid; see which items were checked in | House masters allocate rooms and beds and tick items at resumption; boarders with unpaid hostel fees are sent to the bursary first |
 | **School store** | Order uniforms, sportswear, books and stationery (filtered by class), pay online, track to collection | Manage products, prices and stock; pack orders, mark them ready and handed over; take cash or POS payments |
 | **Buttery card** | Request a card, top up online, set a daily limit, freeze a lost card, change the PIN, see every purchase | Till for the buttery (card number + student PIN), cards with balances, cash top-ups, corrections, buttery stock |
-| **Attendance** | Days present and absent this term on the dashboard | Form teachers take the daily register on their phone; report cards count days present from it |
+| **Attendance** | Days present and absent this term on the dashboard; a notification when a child is marked absent | Form teachers take the daily register on their phone; report cards count days present from it; attendance summary (registers taken today, each class's term attendance, students below 90% to follow up, recent days); attendance card on every student profile |
+| **Timetable** | Each child's weekly timetable with teachers (phones get one folding card per day) | The principal sets the bell schedule and builds each class's week; a teacher can never be double-booked; teachers see "My timetable" and today's lessons on the dashboard |
 | **Administration** | Announcements | Students (one by one or bulk CSV import with login sheet), parents, staff logins and roles, classes and subject teachers, promotion and graduation, sessions and terms, CSV exports (payments, invoices, debtors, students), audit trail, settings, first-run setup checklist |
 
 ### Works on any device

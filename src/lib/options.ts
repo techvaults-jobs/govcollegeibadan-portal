@@ -25,3 +25,12 @@ export const PRODUCT_CATEGORIES = ["UNIFORM", "BOOK", "STATIONERY", "SPORTSWEAR"
 export const productCategoryOptions = PRODUCT_CATEGORIES.map((c) => ({ value: c, label: labelize(c) }))
 
 export const PURPOSE_LABELS = { INVOICE: "School fees", STORE_ORDER: "Store order", WALLET_TOPUP: "Buttery top-up" } as const
+
+export const WEEKDAYS = ["MON", "TUE", "WED", "THU", "FRI"] as const
+export const WEEKDAY_LABELS: Record<(typeof WEEKDAYS)[number], string> = {
+  MON: "Monday",
+  TUE: "Tuesday",
+  WED: "Wednesday",
+  THU: "Thursday",
+  FRI: "Friday",
+}

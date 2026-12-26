@@ -14,7 +14,7 @@
  *
  * Run: npm run db:seed   ·   npm run db:seed-demo
  */
-import { PrismaClient, type ClassLevel, type SchoolUnit, type UserRole } from "@prisma/client"
+import { PrismaClient, type ClassLevel, type SchoolUnit, type UserRole, type Weekday } from "@prisma/client"
 import * as bcrypt from "bcryptjs"
 import { gradeFor } from "../src/lib/grading"
 import { generateInvoices } from "../src/lib/invoices"
@@ -205,6 +205,31 @@ async function seedBase() {
       },
     })
     console.log("✔ Session 2026/2027 created (Second Term current)")
+  }
+
+  // A starting bell schedule; the principal adjusts it under Timetable.
+  if ((await prisma.period.count()) === 0) {
+    await prisma.period.createMany({
+      data: [
+        ["Period 1", "08:00", "08:40"],
+        ["Period 2", "08:40", "09:20"],
+        ["Period 3", "09:20", "10:00"],
+        ["Period 4", "10:00", "10:40"],
+        ["Short break", "10:40", "11:00", true],
+        ["Period 5", "11:00", "11:40"],
+        ["Period 6", "11:40", "12:20"],
+        ["Period 7", "12:20", "13:00"],
+        ["Lunch break", "13:00", "13:40", true],
+        ["Period 8", "13:40", "14:20"],
+      ].map(([name, startsAt, endsAt, isBreak], i) => ({
+        name: name as string,
+        startsAt: startsAt as string,
+        endsAt: endsAt as string,
+        isBreak: Boolean(isBreak),
+        sortOrder: i,
+      })),
+    })
+    console.log("✔ Default bell schedule created (8 periods, 2 breaks)")
   }
 
   if ((await prisma.checklistItem.count()) === 0) {
@@ -728,9 +753,97 @@ async function seedDemo() {
   )
 }
 
+/**
+ * Demo timetables and first-term registers, added once to a demo database
+ * (one that has the demo principal), even one seeded before these existed.
+ */
+async function seedDemoExtras() {
+  const chosen = process.env.SEED_DEMO_PASSWORD
+  if (process.env.NODE_ENV === "production" && !(chosen && chosen.length >= 10)) return
+  if (!(await prisma.user.findUnique({ where: { email: "principal@gci.demo" } }))) return
+  const random = rng(2026)
+
+  if ((await prisma.timetableSlot.count()) === 0) {
+    // Enough teachers for a real week: one per subject per year group.
+    const passwordHash = await bcrypt.hash(chosen || "Demo-GCI-2026", 10)
+    const existing = await prisma.staff.count({ where: { user: { role: "TEACHER" } } })
+    for (let n = existing + 1; n <= 40; n++) {
+      const user = await makeUser(
+        { email: `teacher${n}@gci.demo`, name: `${FIRST[(n * 7) % FIRST.length]} ${LAST[(n * 11) % LAST.length]}`, role: "TEACHER" },
+        passwordHash
+      )
+      await prisma.staff.upsert({
+        where: { userId: user.id },
+        create: { userId: user.id, staffNo: `GCI/STF/${String(100 + n).padStart(3, "0")}`, title: n % 2 ? "Mrs" : "Mr", designation: "Subject Teacher" },
+        update: {},
+      })
+    }
+    const teachers = await prisma.staff.findMany({ where: { user: { role: "TEACHER" } }, orderBy: { staffNo: "asc" } })
+    const offerings = await prisma.classSubject.findMany({ include: { classArm: true, subject: true } })
+    const byLevelSubject = new Map<string, string>()
+    for (const o of offerings) {
+      const key = `${o.classArm.level}:${o.subjectId}`
+      if (!byLevelSubject.has(key)) byLevelSubject.set(key, teachers[byLevelSubject.size % teachers.length].id)
+      await prisma.classSubject.update({ where: { id: o.id }, data: { teacherId: byLevelSubject.get(key) } })
+    }
+
+    const periods = (await prisma.period.findMany({ where: { isBreak: false }, orderBy: { startsAt: "asc" } })).map((p) => p.id)
+    const days: Weekday[] = ["MON", "TUE", "WED", "THU", "FRI"]
+    const busy = new Set<string>()
+    const arms = await prisma.classArm.findMany({ orderBy: [{ level: "asc" }, { arm: "asc" }] })
+    const slots: { classArmId: string; day: Weekday; periodId: string; classSubjectId: string }[] = []
+    for (const arm of arms) {
+      const mine = await prisma.classSubject.findMany({ where: { classArmId: arm.id }, include: { subject: true } })
+      const left = new Map(mine.map((o) => [o.id, ["ENG", "MTH"].includes(o.subject.code) ? 5 : 2]))
+      for (const day of days) {
+        const todayCount = new Map<string, number>()
+        for (const periodId of periods) {
+          const choice = mine
+            .filter((o) => (left.get(o.id) ?? 0) > 0 && (todayCount.get(o.id) ?? 0) < 2 && !(o.teacherId && busy.has(`${o.teacherId}:${day}:${periodId}`)))
+            .sort((a, b) => left.get(b.id)! - left.get(a.id)! || random() - 0.5)[0]
+          if (!choice) continue
+          left.set(choice.id, left.get(choice.id)! - 1)
+          todayCount.set(choice.id, (todayCount.get(choice.id) ?? 0) + 1)
+          if (choice.teacherId) busy.add(`${choice.teacherId}:${day}:${periodId}`)
+          slots.push({ classArmId: arm.id, day, periodId, classSubjectId: choice.id })
+        }
+      }
+    }
+    await prisma.timetableSlot.createMany({ data: slots })
+    console.log(`✔ Demo timetables: ${slots.length} lessons across ${arms.length} classes, ${teachers.length} teachers`)
+  }
+
+  if ((await prisma.attendance.count()) === 0) {
+    const first = await prisma.term.findFirst({ where: { name: "FIRST", session: { isCurrent: true } } })
+    const marker = await prisma.user.findUnique({ where: { email: "teacher@gci.demo" } })
+    if (first?.endsOn) {
+      const students = await prisma.student.findMany({ where: { status: "ACTIVE" }, select: { id: true } })
+      // The last six weeks of first term, weekdays only.
+      const schoolDays: Date[] = []
+      for (let t = first.endsOn.getTime(); schoolDays.length < 30; t -= 86_400_000) {
+        const d = new Date(t)
+        if (d.getUTCDay() >= 1 && d.getUTCDay() <= 5) schoolDays.push(d)
+      }
+      const rows = students.flatMap((student) => {
+        const habit = random() < 0.12 ? 0.75 : 0.97 // a few students miss school often
+        return schoolDays.map((date) => {
+          const roll = random()
+          const status = roll < habit ? (random() < 0.06 ? "LATE" : "PRESENT") : random() < 0.25 ? "EXCUSED" : "ABSENT"
+          return { studentId: student.id, termId: first.id, date, status: status as "PRESENT" | "LATE" | "ABSENT" | "EXCUSED", markedById: marker?.id }
+        })
+      })
+      await prisma.attendance.createMany({ data: rows, skipDuplicates: true })
+      console.log(`✔ Demo registers: ${schoolDays.length} first-term days for ${students.length} students`)
+    }
+  }
+}
+
 async function main() {
   await seedBase()
-  if (process.env.SEED_DEMO_DATA === "true") await seedDemo()
+  if (process.env.SEED_DEMO_DATA === "true") {
+    await seedDemo()
+    await seedDemoExtras()
+  }
 }
 
 main()

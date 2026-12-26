@@ -4,8 +4,8 @@ import { notFound } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
 import { can } from "@/lib/roles"
-import { TERM_LABELS, termLabel } from "@/lib/terms"
-import { fullName, naira, ordinal } from "@/lib/utils"
+import { TERM_LABELS, getCurrentTerm, termLabel } from "@/lib/terms"
+import { formatDate, fullName, naira, ordinal } from "@/lib/utils"
 import { updateStudent, linkParent, unlinkParent, resetLogin } from "@/app/actions/admin"
 import { PageHeader } from "@/components/layout/page-header"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
@@ -34,6 +34,19 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
   })
   if (!student) notFound()
   const manage = can(user.role, "students.manage")
+  const term = await getCurrentTerm()
+  const [attendance, missed] = term
+    ? await Promise.all([
+        prisma.attendance.groupBy({ by: ["status"], where: { studentId: id, termId: term.id }, _count: true }),
+        prisma.attendance.findMany({
+          where: { studentId: id, termId: term.id, status: { in: ["ABSENT", "LATE", "EXCUSED"] } },
+          orderBy: { date: "desc" },
+          take: 8,
+        }),
+      ])
+    : [[], []]
+  const marked = (status: string) => attendance.find((a) => a.status === status)?._count ?? 0
+  const daysMarked = attendance.reduce((sum, a) => sum + a._count, 0)
   const [classes, houses] = manage
     ? await Promise.all([
         prisma.classArm.findMany({ orderBy: [{ level: "asc" }, { arm: "asc" }] }),
@@ -134,6 +147,50 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
           </Card>
         </div>
         <div className="space-y-6">
+          {term ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Attendance · {termLabel(term)}</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                {daysMarked === 0 ? (
+                  <p className="text-muted-foreground">No registers marked this term yet.</p>
+                ) : (
+                  <>
+                    <p>
+                      <span className="font-heading text-2xl font-bold text-navy">
+                        {Math.round(((marked("PRESENT") + marked("LATE")) / daysMarked) * 100)}%
+                      </span>{" "}
+                      <span className="text-muted-foreground">present over {daysMarked} days</span>
+                    </p>
+                    <div className="grid grid-cols-4 gap-2 text-center">
+                      {[
+                        ["Present", marked("PRESENT"), "text-emerald-700"],
+                        ["Late", marked("LATE"), "text-amber-600"],
+                        ["Absent", marked("ABSENT"), "text-maroon"],
+                        ["Excused", marked("EXCUSED"), "text-navy"],
+                      ].map(([label, n, tone]) => (
+                        <div key={label} className="rounded-md bg-muted/50 py-2">
+                          <p className={`font-heading text-lg font-bold ${tone}`}>{n}</p>
+                          <p className="text-xs text-muted-foreground">{label}</p>
+                        </div>
+                      ))}
+                    </div>
+                    {missed.length ? (
+                      <ul className="divide-y rounded-md border">
+                        {missed.map((m) => (
+                          <li key={m.id} className="flex items-center justify-between px-3 py-1.5">
+                            <span>{formatDate(m.date)}</span>
+                            <StatusBadge status={m.status} />
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          ) : null}
           <Card>
             <CardHeader>
               <CardTitle>Parents &amp; guardians</CardTitle>

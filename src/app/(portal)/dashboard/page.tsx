@@ -6,6 +6,7 @@ import { requireUser, familyStudentIds, type CurrentUser } from "@/lib/session"
 import { getCurrentTerm, TERM_LABELS } from "@/lib/terms"
 import { can } from "@/lib/roles"
 import { formatDateTime, fullName, lagosToday, naira, ordinal, schoolDay, startOfLagosDay } from "@/lib/utils"
+import { lagosClock, lagosWeekday, listPeriods, teacherSlots } from "@/lib/timetable"
 import { SetupChecklist } from "@/components/dashboard/setup-checklist"
 import { PageHeader, Stat, EmptyState } from "@/components/layout/page-header"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -159,6 +160,7 @@ async function StaffDashboard({ user }: { user: CurrentUser }) {
       </div>
 
       <TodaysRegister staffId={user.staffId} />
+      <TodaysLessons staffId={user.staffId} />
 
       {myClasses.length > 0 ? (
         <Card>
@@ -254,6 +256,47 @@ async function TodaysRegister({ staffId }: { staffId: string | null }) {
           )
         })}
       </CardContent>
+    </Card>
+  )
+}
+
+/** A teacher's lessons today, with the one on now (or next) picked out. */
+async function TodaysLessons({ staffId }: { staffId: string | null }) {
+  const day = lagosWeekday()
+  if (!staffId || !day) return null
+  const [slots, periods] = await Promise.all([teacherSlots(staffId), listPeriods()])
+  const today = slots.filter((s) => s.day === day)
+  if (today.length === 0) return null
+  const now = lagosClock()
+  const lessons = periods
+    .map((p) => ({ period: p, slot: today.find((s) => s.periodId === p.id) }))
+    .filter((l): l is { period: (typeof periods)[number]; slot: (typeof today)[number] } => Boolean(l.slot))
+  const current = lessons.find((l) => l.period.endsAt > now)
+  return (
+    <Card>
+      <CardHeader className="flex-row items-center justify-between">
+        <CardTitle>Today&apos;s lessons</CardTitle>
+        <Button asChild variant="link" size="sm">
+          <Link href="/timetable">My week</Link>
+        </Button>
+      </CardHeader>
+      <ul className="divide-y border-t">
+        {lessons.map(({ period, slot }) => {
+          const isNow = slot === current?.slot
+          const past = period.endsAt <= now
+          return (
+            <li key={slot.id} className={`flex items-center gap-3 px-4 py-2.5 text-sm sm:px-5 ${isNow ? "bg-gold-50" : ""} ${past ? "text-muted-foreground" : ""}`}>
+              <span className="w-24 shrink-0 tabular-nums text-muted-foreground">
+                {period.startsAt}–{period.endsAt}
+              </span>
+              <span className="min-w-0 flex-1 truncate font-medium">
+                {slot.classSubject.subject.name} · {slot.classArm.name}
+              </span>
+              {isNow ? <Badge variant="gold">{period.startsAt <= now ? "Now" : "Next"}</Badge> : null}
+            </li>
+          )
+        })}
+      </ul>
     </Card>
   )
 }
@@ -408,6 +451,9 @@ async function FamilyDashboard({ user }: { user: CurrentUser }) {
               ) : null}
               <Button asChild size="sm" variant="outline">
                 <Link href="/my/results">Results</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link href="/my/timetable">Timetable</Link>
               </Button>
               {child.isBoarder ? (
                 <Button asChild size="sm" variant="outline">

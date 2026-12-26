@@ -215,6 +215,7 @@ model ClassArm {
 
   students Student[]
   subjects ClassSubject[]
+  slots    TimetableSlot[]
 
   @@unique([level, arm])
 }
@@ -242,6 +243,8 @@ model ClassSubject {
   subject    Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   teacherId  String?
   teacher    Staff?   @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+
+  slots TimetableSlot[]
 
   @@unique([classArmId, subjectId])
   @@index([teacherId])
@@ -314,6 +317,46 @@ enum AttendanceStatus {
   ABSENT
   LATE
   EXCUSED
+}
+
+enum Weekday {
+  MON
+  TUE
+  WED
+  THU
+  FRI
+}
+
+/// The school's bell schedule: lessons and breaks, the same every weekday.
+model Period {
+  id        String   @id @default(cuid())
+  name      String // "Period 1", "Short break"
+  startsAt  String // "08:00", Lagos time
+  endsAt    String // "08:40"
+  isBreak   Boolean  @default(false)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  slots TimetableSlot[]
+}
+
+/// One lesson in a class's week: which subject (and so which teacher) is
+/// taught in that period on that day. A teacher is never put in two classes
+/// at once; the timetable action checks before saving.
+model TimetableSlot {
+  id             String       @id @default(cuid())
+  classArmId     String
+  classArm       ClassArm     @relation(fields: [classArmId], references: [id], onDelete: Cascade)
+  day            Weekday
+  periodId       String
+  period         Period       @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  classSubjectId String
+  classSubject   ClassSubject @relation(fields: [classSubjectId], references: [id], onDelete: Cascade)
+  room           String?
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([classArmId, day, periodId])
+  @@index([periodId, day])
 }
 
 /// The daily class register, kept by the form teacher. Days present on the
