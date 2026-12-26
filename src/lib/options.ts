@@ -41,3 +41,20 @@ export const OUTCOME_LABELS = {
   REFERRED_TO_HOSPITAL: "Referred to hospital",
   SENT_HOME: "Sent home",
 } as const
+
+export const EXEAT_LABELS = {
+  REQUESTED: "Waiting for approval",
+  APPROVED: "Approved",
+  DECLINED: "Declined",
+  OUT: "Out of school",
+  RETURNED: "Returned",
+  CANCELLED: "Cancelled",
+} as const
+export const EXEAT_TONE = {
+  REQUESTED: "warning",
+  APPROVED: "default",
+  DECLINED: "danger",
+  OUT: "gold",
+  RETURNED: "success",
+  CANCELLED: "muted",
+} as const

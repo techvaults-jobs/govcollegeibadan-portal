@@ -94,3 +94,8 @@ export function isOverdue(invoice: { status: string; dueDate: Date | null }, now
   if (!invoice.dueDate || invoice.status === "PAID" || invoice.status === "CANCELLED") return false
   return invoice.dueDate < schoolDay(lagosToday(now))!
 }
+
+/** The current moment, for server components that compare against it (kept out of render bodies for lint). */
+export function now() {
+  return new Date()
+}

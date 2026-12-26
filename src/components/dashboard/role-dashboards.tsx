@@ -2,7 +2,7 @@ import Link from "next/link"
 import { AlertTriangle, BedDouble, HeartPulse, PackageCheck, ShoppingCart, Snowflake, TrendingUp, Wallet } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { getCurrentTerm } from "@/lib/terms"
-import { formatDateTime, fullName, naira, startOfLagosDay } from "@/lib/utils"
+import { formatDateTime, fullName, naira, now, startOfLagosDay } from "@/lib/utils"
 import { OUTCOME_LABELS } from "@/lib/options"
 import { Stat } from "@/components/layout/page-header"
 import { Card, CardHeader, CardTitle } from "@/components/ui/card"
@@ -219,6 +219,7 @@ export async function BoardingDashboard({ aside, staffId }: { aside: React.React
       }
       main={
         <>
+          <ExeatSummary houseIds={houses.map((h) => h.id)} />
           <InSickBay houseIds={houses.map((h) => h.id)} />
           <Card>
             <CardHeader className="flex-row items-center justify-between">
@@ -345,5 +346,48 @@ export async function NurseDashboard({ aside }: { aside: React.ReactNode }) {
       }
       aside={aside}
     />
+  )
+}
+
+/** Exeats needing the house master: requests to decide, and boarders out (late ones first). */
+async function ExeatSummary({ houseIds }: { houseIds: string[] }) {
+  const inHouses = houseIds.length ? { student: { houseId: { in: houseIds } } } : {}
+  const [waiting, out] = await Promise.all([
+    prisma.exeat.count({ where: { status: "REQUESTED", ...inHouses } }),
+    prisma.exeat.findMany({ where: { status: "OUT", ...inHouses }, include: { student: true }, orderBy: { returnBy: "asc" } }),
+  ])
+  const at = now()
+  const late = out.filter((e) => e.returnBy < at)
+  return (
+    <Card>
+      <CardHeader className="flex-row items-center justify-between">
+        <CardTitle>Exeats</CardTitle>
+        <CardLink href="/exeats">Manage exeats</CardLink>
+      </CardHeader>
+      <div className="grid grid-cols-3 divide-x border-t text-center">
+        <div className="py-3">
+          <p className="font-heading text-2xl font-bold text-gold-700">{waiting}</p>
+          <p className="text-xs text-muted-foreground">to approve</p>
+        </div>
+        <div className="py-3">
+          <p className="font-heading text-2xl font-bold text-navy">{out.length}</p>
+          <p className="text-xs text-muted-foreground">out now</p>
+        </div>
+        <div className="py-3">
+          <p className="font-heading text-2xl font-bold text-maroon">{late.length}</p>
+          <p className="text-xs text-muted-foreground">late back</p>
+        </div>
+      </div>
+      {late.length ? (
+        <ul className="divide-y border-t">
+          {late.map((e) => (
+            <li key={e.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm sm:px-5">
+              <span className="font-medium">{fullName(e.student)}</span>
+              <span className="text-xs text-maroon">due {formatDateTime(e.returnBy)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </Card>
   )
 }

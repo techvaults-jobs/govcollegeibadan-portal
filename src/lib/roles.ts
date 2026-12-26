@@ -39,6 +39,8 @@ const CAPABILITIES = {
   "payments.reverse": ["SUPER_ADMIN", "BURSAR"],
   "hostel.view": ["SUPER_ADMIN", "PRINCIPAL", "HOUSE_MASTER", "BURSAR"],
   "hostel.manage": ["SUPER_ADMIN", "HOUSE_MASTER"],
+  /** Approve exeats and check boarders out and in. */
+  "exeat.manage": ["SUPER_ADMIN", "PRINCIPAL", "HOUSE_MASTER"],
   "store.manage": ["SUPER_ADMIN", "STORE_KEEPER"],
   "store.view": ["SUPER_ADMIN", "PRINCIPAL", "BURSAR", "STORE_KEEPER"],
   "buttery.sell": ["SUPER_ADMIN", "BUTTERY_OPERATOR"],

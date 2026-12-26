@@ -1,5 +1,6 @@
 import type { UserRole } from "@prisma/client"
 import {
+  DoorOpen,
   HeartPulse,
   CalendarDays,
   Send,
@@ -108,6 +109,7 @@ export const NAV: NavSection[] = [
       { href: "/my/results", label: "Results", icon: FileSpreadsheet, roles: FAMILY },
       { href: "/my/timetable", label: "Timetable", icon: CalendarClock, roles: FAMILY },
       { href: "/my/hostel", label: "Hostel Checklist", icon: ClipboardCheck, roles: FAMILY },
+      { href: "/my/exeats", label: "Exeats", icon: DoorOpen, roles: FAMILY },
       { href: "/shop", label: "School Store", icon: ShoppingBag, roles: FAMILY },
       { href: "/my/orders", label: "My Orders", icon: ShoppingCart, roles: FAMILY },
       { href: "/my/wallet", label: "Buttery Card", icon: Wallet, roles: FAMILY },
@@ -147,6 +149,7 @@ export const NAV: NavSection[] = [
   {
     title: "Boarding",
     items: [
+      { href: "/exeats", label: "Exeats", icon: DoorOpen, roles: ["SUPER_ADMIN", "PRINCIPAL", "HOUSE_MASTER"] },
       { href: "/hostel", label: "Houses & Beds", icon: BedDouble, roles: ["SUPER_ADMIN", "PRINCIPAL", "HOUSE_MASTER", "BURSAR"] },
       {
         href: "/hostel/clearance",
@@ -185,7 +188,7 @@ const MOBILE_TABS: Record<UserRole, string[]> = {
   PRINCIPAL: ["/dashboard", "/students", "/results/reports", "/fees/invoices"],
   BURSAR: ["/dashboard", "/fees/invoices", "/fees/payments", "/fees"],
   TEACHER: ["/dashboard", "/attendance", "/results/scores", "/results/reports"],
-  HOUSE_MASTER: ["/dashboard", "/hostel/clearance", "/hostel", "/students"],
+  HOUSE_MASTER: ["/dashboard", "/exeats", "/hostel/clearance", "/hostel"],
   STORE_KEEPER: ["/dashboard", "/store/orders", "/store/products", "/announcements"],
   BUTTERY_OPERATOR: ["/dashboard", "/buttery", "/buttery/cards", "/announcements"],
   NURSE: ["/dashboard", "/sick-bay", "/students", "/calendar"],
@@ -214,6 +217,7 @@ const SHORT_LABELS: Record<string, string> = {
   "/my/timetable": "Timetable",
   "/announcements": "News",
   "/sick-bay": "Sick bay",
+  "/exeats": "Exeats",
   "/calendar": "Calendar",
 }
 

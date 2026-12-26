@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { Loader2, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { fieldBase } from "@/components/ui/field-styles"
+import { FORM_CLEARED } from "@/components/forms/action-form"
 
 type Found = { id: string; name: string; detail: string }
 
@@ -16,7 +17,7 @@ export function StudentPicker({ name = "studentId", id = "student" }: { name?: s
   const [cursor, setCursor] = useState(0)
   const anchor = useRef<HTMLSpanElement>(null)
 
-  // Clear the choice when the form around it is reset after a save.
+  // Clear the choice when the form around it is cleared after a save (not when React resets it after an error).
   useEffect(() => {
     const form = anchor.current?.closest("form")
     if (!form) return
@@ -24,8 +25,8 @@ export function StudentPicker({ name = "studentId", id = "student" }: { name?: s
       setChosen(null)
       setQ("")
     }
-    form.addEventListener("reset", clear)
-    return () => form.removeEventListener("reset", clear)
+    form.addEventListener(FORM_CLEARED, clear)
+    return () => form.removeEventListener(FORM_CLEARED, clear)
   }, [])
 
   useEffect(() => {

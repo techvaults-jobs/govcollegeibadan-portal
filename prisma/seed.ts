@@ -915,6 +915,47 @@ async function seedDemoExtras() {
     console.log("✔ Demo nurse (nurse@gci.demo) and sick bay visits")
   }
 
+  if ((await prisma.exeat.count()) === 0) {
+    const master = await prisma.user.findUniqueOrThrow({ where: { email: "housemaster@gci.demo" } })
+    const boarders = await prisma.student.findMany({
+      where: { isBoarder: true, status: "ACTIVE", guardians: { some: {} } },
+      include: { guardians: { include: { parent: true } } },
+      orderBy: { admissionNo: "asc" },
+      skip: 10,
+      take: 5,
+    })
+    const hour = 3_600_000
+    const at = (hours: number) => new Date(Math.round((Date.now() + hours * hour) / hour) * hour)
+    const plans = [
+      { status: "REQUESTED", leave: 48, back: 96, reason: "Dental appointment in Ibadan" },
+      { status: "REQUESTED", leave: 72, back: 80, reason: "Grandmother's 80th birthday" },
+      { status: "APPROVED", leave: 20, back: 30, reason: "Eye test at UCH" },
+      { status: "OUT", leave: -30, back: -4, reason: "Family wedding" },
+      { status: "RETURNED", leave: -120, back: -96, reason: "Visa interview in Lagos" },
+    ] as const
+    await prisma.exeat.createMany({
+      data: boarders.map((b, i) => {
+        const plan = plans[i]
+        const parent = b.guardians[0].parent
+        return {
+          number: docNumber("EXT"),
+          studentId: b.id,
+          reason: plan.reason,
+          leaveAt: at(plan.leave),
+          returnBy: at(plan.back),
+          collectorName: `Mr ${b.lastName}`,
+          collectorPhone: "08030000000",
+          status: plan.status,
+          requestedById: parent.userId,
+          decidedById: plan.status === "REQUESTED" ? null : master.id,
+          checkedOutAt: plan.status === "OUT" || plan.status === "RETURNED" ? at(plan.leave) : null,
+          checkedInAt: plan.status === "RETURNED" ? at(plan.back - 1) : null,
+        }
+      }),
+    })
+    console.log("✔ Demo exeats in every state")
+  }
+
   if ((await prisma.attendance.count()) === 0) {
     const first = await prisma.term.findFirst({ where: { name: "FIRST", session: { isCurrent: true } } })
     const marker = await prisma.user.findUnique({ where: { email: "teacher@gci.demo" } })

@@ -21,6 +21,29 @@ type Props = {
   inlineResult?: boolean
 }
 
+/** Sent to a form's children when it is deliberately cleared after a successful save. */
+export const FORM_CLEARED = "gci:form-cleared"
+
+/** Writes submitted values back into a form's own fields (not hidden or file inputs, which keep theirs). */
+function restoreFields(form: HTMLFormElement, data: FormData) {
+  const seen = new Map<string, number>()
+  for (const element of Array.from(form.elements)) {
+    const field = element as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    if (!field.name || ["hidden", "file", "submit", "button", "password"].includes(field.type)) continue
+    const values = data.getAll(field.name).filter((v): v is string => typeof v === "string")
+    if (field instanceof HTMLInputElement && (field.type === "checkbox" || field.type === "radio")) {
+      field.checked = values.includes(field.value)
+    } else if (field instanceof HTMLSelectElement && field.multiple) {
+      for (const option of Array.from(field.options)) option.selected = values.includes(option.value)
+    } else {
+      // Several fields with one name take the submitted values in order.
+      const index = seen.get(field.name) ?? 0
+      seen.set(field.name, index + 1)
+      if (values[index] !== undefined) field.value = values[index]
+    }
+  }
+}
+
 /** A form wired to a server action: shows the answer as a toast and keeps the button busy while it works. */
 export function ActionForm({ action, children, className, resetOnSuccess, onSuccess, confirm, inlineResult }: Props) {
   // A dropped connection makes the action call itself throw, which would
@@ -49,10 +72,12 @@ export function ActionForm({ action, children, className, resetOnSuccess, onSucc
       }
       if (result?.ok) toast.success(result.message)
       else if (result) toast.error(result.message)
+      submitted.current = form
       return result
     },
     [action]
   )
+  const submitted = useRef<FormData | null>(null)
   const [state, formAction] = useActionState(safeAction, null)
   const formRef = useRef<HTMLFormElement>(null)
   const onSuccessRef = useRef(onSuccess)
@@ -60,10 +85,19 @@ export function ActionForm({ action, children, className, resetOnSuccess, onSucc
     onSuccessRef.current = onSuccess
   })
 
+  // React clears a form after every action, even one the server refused. Put
+  // back what was typed, unless this was a success on a form meant to clear
+  // (a new record), which is then cleared on purpose, pickers included.
   useEffect(() => {
-    if (!state?.ok) return
-    if (resetOnSuccess) formRef.current?.reset()
-    onSuccessRef.current?.(state)
+    const form = formRef.current
+    if (!state || !form) return
+    if (state.ok && resetOnSuccess) {
+      form.reset()
+      form.dispatchEvent(new Event(FORM_CLEARED))
+    } else if (submitted.current) {
+      restoreFields(form, submitted.current)
+    }
+    if (state.ok) onSuccessRef.current?.(state)
   }, [state, resetOnSuccess])
 
   return (

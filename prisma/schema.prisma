@@ -125,6 +125,7 @@ model Student {
   checklistTicks    ChecklistTick[]
   orders            StoreOrder[]
   sickBayVisits     SickBayVisit[]
+  exeats            Exeat[]
   wallet            Wallet?
   attendance        Attendance[]
 
@@ -891,4 +892,39 @@ model SickBayVisit {
 
   @@index([studentId, seenAt])
   @@index([outcome, dischargedAt])
+}
+
+enum ExeatStatus {
+  REQUESTED
+  APPROVED
+  DECLINED
+  OUT
+  RETURNED
+  CANCELLED
+}
+
+/// Permission for a boarder to leave school: requested by a parent (or
+/// raised by staff), approved by the house master, then checked out and
+/// back in at the gate.
+model Exeat {
+  id             String      @id @default(cuid())
+  number         String      @unique
+  studentId      String
+  student        Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  reason         String
+  leaveAt        DateTime
+  returnBy       DateTime
+  collectorName  String
+  collectorPhone String?
+  status         ExeatStatus @default(REQUESTED)
+  requestedById  String
+  decidedById    String?
+  decisionNote   String?
+  checkedOutAt   DateTime?
+  checkedInAt    DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@index([status, leaveAt])
+  @@index([studentId])
 }
