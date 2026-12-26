@@ -17,6 +17,7 @@ import { Input, Select } from "@/components/ui/input"
 import { Field } from "@/components/ui/label"
 import { StatusBadge, Badge } from "@/components/ui/badge"
 import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table"
+import { Combobox } from "@/components/ui/combobox"
 
 export const metadata: Metadata = { title: "Invoice" }
 
@@ -272,17 +273,16 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                     </Select>
                   </Field>
                   <Field label="Against" htmlFor="category" hint="A discount reduces what is owed for this item.">
-                    <Select
+                    <Combobox
                       id="category"
                       name="category"
+                      required
                       defaultValue={billedCategories.includes("TUITION") ? "TUITION" : (billedCategories[0] ?? "OTHER")}
-                    >
-                      {feeCategoryOptions.map((o) => (
-                        <option key={o.value} value={o.value}>
-                          {o.label}
-                        </option>
-                      ))}
-                    </Select>
+                      options={feeCategoryOptions.map((o) => ({
+                        ...o,
+                        hint: billedCategories.includes(o.value) ? "On this invoice" : undefined,
+                      }))}
+                    />
                   </Field>
                   <Field label="Amount (₦)" htmlFor="adj-amount">
                     <Input id="adj-amount" name="amount" inputMode="decimal" required />

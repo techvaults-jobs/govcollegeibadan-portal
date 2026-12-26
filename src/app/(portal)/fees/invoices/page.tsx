@@ -3,7 +3,7 @@ import Link from "next/link"
 import type { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
-import { formatDate, fullName, isOverdue, lagosToday, naira, schoolDay } from "@/lib/utils"
+import { formatDate, fullName, isOverdue, lagosToday, naira, schoolDay, labelize } from "@/lib/utils"
 import { PageHeader, EmptyState } from "@/components/layout/page-header"
 import { TermSelect, resolveTerm } from "@/components/fees/term-select"
 import { UrlSearch, UrlSelect } from "@/components/forms/url-filters"
@@ -87,7 +87,7 @@ export default async function InvoicesPage({
           placeholder="Any status"
           options={["UNPAID", "PART_PAID", "OVERDUE", "PAID", "CANCELLED"].map((s) => ({
             value: s,
-            label: s.replace("_", " ").toLowerCase(),
+            label: labelize(s),
           }))}
         />
       </div>

@@ -11,6 +11,7 @@ import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Select } from "@/components/ui/input"
 import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table"
+import { Combobox } from "@/components/ui/combobox"
 
 export const metadata: Metadata = { title: "Class" }
 
@@ -37,11 +38,11 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
     prisma.subject.findMany({ where: { id: { notIn: arm.subjects.map((s) => s.subjectId) } }, orderBy: { name: "asc" } }),
     nextLevel ? prisma.classArm.findMany({ where: { level: nextLevel }, orderBy: { arm: "asc" } }) : [],
   ])
-  const teacherOptions = teachers.map((t) => (
-    <option key={t.id} value={t.id}>
-      {t.title} {t.user.name}
-    </option>
-  ))
+  const teacherOptions = teachers.map((t) => ({
+    value: t.id,
+    label: [t.title, t.user.name].filter(Boolean).join(" "),
+    hint: t.designation ?? undefined,
+  }))
 
   return (
     <div className="space-y-6">
@@ -62,15 +63,14 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
               {arm.subjects.map((o) => (
                 <div key={o.id} className="grid grid-cols-[minmax(0,1fr)_1fr] items-center gap-3 border-b py-1.5">
                   <span className="text-sm font-medium">{o.subject.name}</span>
-                  <Select
+                  <Combobox
                     name={`teacher_${o.id}`}
                     defaultValue={o.teacherId ?? ""}
-                    className="h-9"
+                    emptyLabel="No teacher"
+                    placeholder="Type a teacher's name"
                     aria-label={`Teacher for ${o.subject.name}`}
-                  >
-                    <option value="">No teacher</option>
-                    {teacherOptions}
-                  </Select>
+                    options={teacherOptions}
+                  />
                 </div>
               ))}
               <SubmitButton className="mt-2">Save teachers</SubmitButton>
@@ -79,26 +79,28 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
               {otherSubjects.length ? (
                 <ActionForm action={addSubjectToClass} className="flex gap-2">
                   <input type="hidden" name="classArmId" value={arm.id} />
-                  <Select name="subjectId" className="h-9 w-56" aria-label="Subject to add">
-                    {otherSubjects.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </Select>
+                  <Combobox
+                    name="subjectId"
+                    required
+                    className="w-56"
+                    placeholder="Subject to add"
+                    aria-label="Subject to add"
+                    options={otherSubjects.map((s) => ({ value: s.id, label: s.name, hint: s.code }))}
+                  />
                   <SubmitButton size="sm" variant="outline">
                     Add subject
                   </SubmitButton>
                 </ActionForm>
               ) : null}
               <ActionForm action={removeSubjectFromClass} className="flex gap-2">
-                <Select name="id" className="h-9 w-56" aria-label="Subject to remove">
-                  {arm.subjects.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.subject.name}
-                    </option>
-                  ))}
-                </Select>
+                <Combobox
+                  name="id"
+                  required
+                  className="w-56"
+                  placeholder="Subject to remove"
+                  aria-label="Subject to remove"
+                  options={arm.subjects.map((o) => ({ value: o.id, label: o.subject.name }))}
+                />
                 <SubmitButton size="sm" variant="ghost" className="text-destructive">
                   Remove subject
                 </SubmitButton>
@@ -114,10 +116,15 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
             <CardContent>
               <ActionForm action={setFormTeacher} className="flex gap-2">
                 <input type="hidden" name="classArmId" value={arm.id} />
-                <Select name="staffId" defaultValue={arm.formTeacherId ?? ""} aria-label="Form teacher">
-                  <option value="">None</option>
-                  {teacherOptions}
-                </Select>
+                <Combobox
+                  name="staffId"
+                  defaultValue={arm.formTeacherId ?? ""}
+                  emptyLabel="None"
+                  placeholder="Type a teacher's name"
+                  aria-label="Form teacher"
+                  className="flex-1"
+                  options={teacherOptions}
+                />
                 <SubmitButton variant="outline">Save</SubmitButton>
               </ActionForm>
             </CardContent>

@@ -3,7 +3,7 @@ import Link from "next/link"
 import type { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
-import { formatDateTime, fullName, naira } from "@/lib/utils"
+import { formatDateTime, fullName, naira, labelize } from "@/lib/utils"
 import { PURPOSE_LABELS } from "@/lib/options"
 import { PageHeader, Stat } from "@/components/layout/page-header"
 import { UrlSearch, UrlSelect } from "@/components/forms/url-filters"
@@ -89,12 +89,12 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         <UrlSelect
           name="channel"
           placeholder="Any channel"
-          options={["PAYSTACK", "BANK_TRANSFER", "CASH", "POS"].map((c) => ({ value: c, label: c.replace("_", " ").toLowerCase() }))}
+          options={["PAYSTACK", "BANK_TRANSFER", "CASH", "POS"].map((c) => ({ value: c, label: labelize(c) }))}
         />
         <UrlSelect
           name="status"
           placeholder="Any status"
-          options={["SUCCESS", "PENDING", "FAILED", "ABANDONED", "REVERSED"].map((s) => ({ value: s, label: s.toLowerCase() }))}
+          options={["SUCCESS", "PENDING", "FAILED", "ABANDONED", "REVERSED"].map((s) => ({ value: s, label: labelize(s) }))}
         />
         <form className="flex items-center gap-2">
           {Object.entries(params)

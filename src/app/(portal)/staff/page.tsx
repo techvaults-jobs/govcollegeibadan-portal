@@ -5,12 +5,13 @@ import { ROLE_LABELS } from "@/lib/roles"
 import { formatDateTime } from "@/lib/utils"
 import { createStaff, resetLogin, setUserActive } from "@/app/actions/admin"
 import { PageHeader } from "@/components/layout/page-header"
+import { UrlSearch, UrlSelect } from "@/components/forms/url-filters"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input, Select } from "@/components/ui/input"
 import { Field } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
-import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/table"
+import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table"
 import { Avatar } from "@/components/ui/avatar"
 import { PhotoUpload } from "@/components/forms/photo-upload"
 import { photoUrl, photoVersions } from "@/lib/photos"
@@ -30,11 +31,24 @@ const ROLES = [
   "SUPER_ADMIN",
 ] as const
 
-export default async function StaffPage({ searchParams }: { searchParams: Promise<{ photo?: string }> }) {
+export default async function StaffPage({ searchParams }: { searchParams: Promise<{ photo?: string; q?: string; role?: string }> }) {
   const me = await requireCapability("staff.manage")
-  const { photo } = await searchParams
+  const { photo, q, role } = await searchParams
   const staff = await prisma.user.findMany({
-    where: { role: { notIn: ["PARENT", "STUDENT"] } },
+    where: {
+      role: role && (ROLES as readonly string[]).includes(role) ? (role as (typeof ROLES)[number]) : { notIn: ["PARENT", "STUDENT"] },
+      ...(q
+        ? {
+            OR: [
+              { name: { contains: q, mode: "insensitive" } },
+              { email: { contains: q, mode: "insensitive" } },
+              { phone: { contains: q } },
+              { staff: { staffNo: { contains: q, mode: "insensitive" } } },
+              { staff: { designation: { contains: q, mode: "insensitive" } } },
+            ],
+          }
+        : {}),
+    },
     include: { staff: true },
     orderBy: [{ isActive: "desc" }, { role: "asc" }, { name: "asc" }],
   })
@@ -53,68 +67,77 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
     <div className="space-y-6">
       <PageHeader title="Staff & Logins" description="Everyone who works in the portal and what their role lets them do." />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <Card>
-          <Table>
-            <THead>
-              <TR>
-                <TH>Name</TH>
-                <TH>Role</TH>
-                <TH>Last sign-in</TH>
-                <TH />
-              </TR>
-            </THead>
-            <TBody>
-              {staff.map((u) => (
-                <TR key={u.id} className={u.isActive ? "" : "opacity-50"}>
-                  <TD>
-                    <div className="flex items-center gap-3">
-                      {u.staff ? (
-                        <a href={`/staff?photo=${u.staff.id}`} title="Photo" className="shrink-0">
-                          <Avatar
-                            src={photos.has(u.staff.id) ? photoUrl("STAFF", u.staff.id, photos.get(u.staff.id)!) : null}
-                            initials={initials(u.name)}
-                            className="h-11 w-9 text-xs"
-                          />
-                        </a>
-                      ) : null}
-                      <div className="min-w-0">
-                        <p className="font-medium">
-                          {u.staff?.title} {u.name}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {u.email} {u.staff ? `· ${u.staff.staffNo}` : ""} {u.staff?.designation ? `· ${u.staff.designation}` : ""}
-                        </p>
-                      </div>
-                    </div>
-                  </TD>
-                  <TD>
-                    <Badge variant={u.role === "SUPER_ADMIN" || u.role === "PRINCIPAL" ? "maroon" : "default"}>{ROLE_LABELS[u.role]}</Badge>
-                  </TD>
-                  <TD className="text-xs text-muted-foreground">{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : "Never"}</TD>
-                  <TD className="space-y-1 text-right">
-                    {u.id !== me.id && (u.role !== "SUPER_ADMIN" || me.role === "SUPER_ADMIN") ? (
-                      <>
-                        <ActionForm action={resetLogin} inlineResult confirm={`New temporary password for ${u.name}?`}>
-                          <input type="hidden" name="userId" value={u.id} />
-                          <SubmitButton size="sm" variant="ghost" pendingText="…">
-                            Reset password
-                          </SubmitButton>
-                        </ActionForm>
-                        <ActionForm action={setUserActive} confirm={u.isActive ? `Stop ${u.name} signing in?` : undefined}>
-                          <input type="hidden" name="userId" value={u.id} />
-                          <input type="hidden" name="active" value={u.isActive ? "0" : "1"} />
-                          <SubmitButton size="sm" variant="ghost" pendingText="…" className={u.isActive ? "text-destructive" : ""}>
-                            {u.isActive ? "Deactivate" : "Reactivate"}
-                          </SubmitButton>
-                        </ActionForm>
-                      </>
-                    ) : null}
-                  </TD>
+        <div className="min-w-0 space-y-3">
+          <div className="flex flex-wrap gap-2">
+            <UrlSearch placeholder="Name, email, phone or staff no." />
+            <UrlSelect name="role" placeholder="Every role" options={ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))} />
+          </div>
+          <Card>
+            <Table>
+              <THead>
+                <TR>
+                  <TH>Name</TH>
+                  <TH>Role</TH>
+                  <TH>Last sign-in</TH>
+                  <TH />
                 </TR>
-              ))}
-            </TBody>
-          </Table>
-        </Card>
+              </THead>
+              <TBody>
+                {staff.length === 0 ? <EmptyRow colSpan={4}>No staff match.</EmptyRow> : null}
+                {staff.map((u) => (
+                  <TR key={u.id} className={u.isActive ? "" : "opacity-50"}>
+                    <TD>
+                      <div className="flex items-center gap-3">
+                        {u.staff ? (
+                          <a href={`/staff?photo=${u.staff.id}`} title="Photo" className="shrink-0">
+                            <Avatar
+                              src={photos.has(u.staff.id) ? photoUrl("STAFF", u.staff.id, photos.get(u.staff.id)!) : null}
+                              initials={initials(u.name)}
+                              className="h-11 w-9 text-xs"
+                            />
+                          </a>
+                        ) : null}
+                        <div className="min-w-0">
+                          <p className="font-medium">
+                            {u.staff?.title} {u.name}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {u.email} {u.staff ? `· ${u.staff.staffNo}` : ""} {u.staff?.designation ? `· ${u.staff.designation}` : ""}
+                          </p>
+                        </div>
+                      </div>
+                    </TD>
+                    <TD>
+                      <Badge variant={u.role === "SUPER_ADMIN" || u.role === "PRINCIPAL" ? "maroon" : "default"}>
+                        {ROLE_LABELS[u.role]}
+                      </Badge>
+                    </TD>
+                    <TD className="text-xs text-muted-foreground">{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : "Never"}</TD>
+                    <TD className="space-y-1 text-right">
+                      {u.id !== me.id && (u.role !== "SUPER_ADMIN" || me.role === "SUPER_ADMIN") ? (
+                        <>
+                          <ActionForm action={resetLogin} inlineResult confirm={`New temporary password for ${u.name}?`}>
+                            <input type="hidden" name="userId" value={u.id} />
+                            <SubmitButton size="sm" variant="ghost" pendingText="…">
+                              Reset password
+                            </SubmitButton>
+                          </ActionForm>
+                          <ActionForm action={setUserActive} confirm={u.isActive ? `Stop ${u.name} signing in?` : undefined}>
+                            <input type="hidden" name="userId" value={u.id} />
+                            <input type="hidden" name="active" value={u.isActive ? "0" : "1"} />
+                            <SubmitButton size="sm" variant="ghost" pendingText="…" className={u.isActive ? "text-destructive" : ""}>
+                              {u.isActive ? "Deactivate" : "Reactivate"}
+                            </SubmitButton>
+                          </ActionForm>
+                        </>
+                      ) : null}
+                    </TD>
+                  </TR>
+                ))}
+              </TBody>
+            </Table>
+          </Card>
+        </div>
         <div className="space-y-6">
           {editing?.staff ? (
             <Card>

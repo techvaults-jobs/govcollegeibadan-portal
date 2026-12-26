@@ -5,7 +5,7 @@ import type { Prisma, StudentStatus } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
 import { can } from "@/lib/roles"
-import { fullName } from "@/lib/utils"
+import { fullName, labelize } from "@/lib/utils"
 import { PageHeader, Stat } from "@/components/layout/page-header"
 import { UrlSearch, UrlSelect } from "@/components/forms/url-filters"
 import { Card } from "@/components/ui/card"
@@ -112,7 +112,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
           name="status"
           options={["ACTIVE", "GRADUATED", "WITHDRAWN", "SUSPENDED"].map((s) => ({
             value: s === "ACTIVE" ? "" : s,
-            label: s.toLowerCase(),
+            label: labelize(s),
           }))}
         />
       </div>

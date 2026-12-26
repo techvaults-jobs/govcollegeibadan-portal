@@ -3,7 +3,7 @@ import type { OrderStatus } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
 import { can } from "@/lib/roles"
-import { formatDateTime, fullName, naira } from "@/lib/utils"
+import { formatDateTime, fullName, naira, labelize } from "@/lib/utils"
 import { advanceOrder, recordOrderPayment, cancelOrder } from "@/app/actions/store"
 import { PageHeader, Stat } from "@/components/layout/page-header"
 import { UrlSelect, UrlSearch } from "@/components/forms/url-filters"
@@ -61,11 +61,7 @@ export default async function StoreOrdersPage({ searchParams }: { searchParams: 
       </div>
       <div className="flex flex-wrap gap-2">
         <UrlSearch placeholder="Order no., surname, admission no." />
-        <UrlSelect
-          name="status"
-          placeholder="Open orders"
-          options={STATUSES.map((s) => ({ value: s, label: s.replace("_", " ").toLowerCase() }))}
-        />
+        <UrlSelect name="status" placeholder="Open orders" options={STATUSES.map((s) => ({ value: s, label: labelize(s) }))} />
       </div>
       <Card>
         <Table>

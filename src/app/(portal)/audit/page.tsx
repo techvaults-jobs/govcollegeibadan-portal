@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import type { AuditAction, Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
-import { formatDateTime } from "@/lib/utils"
+import { formatDateTime, labelize } from "@/lib/utils"
 import { PageHeader } from "@/components/layout/page-header"
 import { UrlSelect, UrlSearch } from "@/components/forms/url-filters"
 import { Card } from "@/components/ui/card"
@@ -54,7 +54,7 @@ export default async function AuditPage({
       />
       <div className="flex flex-wrap gap-2">
         <UrlSearch placeholder="Person, record or reference" />
-        <UrlSelect name="action" placeholder="Any action" options={ACTIONS.map((a) => ({ value: a, label: a.toLowerCase() }))} />
+        <UrlSelect name="action" placeholder="Any action" options={ACTIONS.map((a) => ({ value: a, label: labelize(a) }))} />
         <UrlSelect name="failed" placeholder="All outcomes" options={[{ value: "1", label: "Failed or refused only" }]} />
       </div>
       <Card>

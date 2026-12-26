@@ -1,6 +1,7 @@
 import type { ClassArm, House, Student } from "@prisma/client"
 import { Input, Select, Textarea } from "@/components/ui/input"
 import { Field } from "@/components/ui/label"
+import { Combobox } from "@/components/ui/combobox"
 
 /** The student fields shared by the admission form and the edit form. */
 export function StudentFields({ classes, houses, student }: { classes: ClassArm[]; houses: House[]; student?: Student }) {
@@ -16,24 +17,23 @@ export function StudentFields({ classes, houses, student }: { classes: ClassArm[
         <Input id="otherNames" name="otherNames" defaultValue={student?.otherNames ?? ""} />
       </Field>
       <Field label="Class" htmlFor="classArmId">
-        <Select id="classArmId" name="classArmId" defaultValue={student?.classArmId ?? ""} required>
-          <option value="">Choose…</option>
-          {classes.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </Select>
+        <Combobox
+          id="classArmId"
+          name="classArmId"
+          defaultValue={student?.classArmId ?? ""}
+          required
+          placeholder="Type a class, e.g. JSS 1A"
+          options={classes.map((c) => ({ value: c.id, label: c.name }))}
+        />
       </Field>
       <Field label="House" htmlFor="houseId">
-        <Select id="houseId" name="houseId" defaultValue={student?.houseId ?? ""}>
-          <option value="">Not yet assigned</option>
-          {houses.map((h) => (
-            <option key={h.id} value={h.id}>
-              {h.name}
-            </option>
-          ))}
-        </Select>
+        <Combobox
+          id="houseId"
+          name="houseId"
+          defaultValue={student?.houseId ?? ""}
+          emptyLabel="Not yet assigned"
+          options={houses.map((h) => ({ value: h.id, label: h.name }))}
+        />
       </Field>
       <Field label="Gender" htmlFor="gender">
         <Select id="gender" name="gender" defaultValue={student?.gender ?? "MALE"}>

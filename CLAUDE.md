@@ -11,3 +11,4 @@
 - **Schema changes** must be additive; the deploy's schema guard refuses drops. Run `npm run schema:check`.
 - Before pushing: `npm run verify && npm run check:all`. Scripts that import `src/lib` run with `tsx --conditions=react-server`.
 - Brand: maroon `#680009` (primary/buttons), navy `#002F67` (headings, sidebar), gold `#BF9543` (accents), Roboto Condensed headings. Use the Tailwind tokens `maroon`, `navy`, `gold`, not raw hex.
+- Pickers: a list of more than six choices is a `Combobox` (`components/ui/combobox.tsx`, type to filter); records too many to load (students, books) use `RemotePicker`/`StudentPicker` against a lookup route. `UrlSelect` turns into a searchable combobox by itself from seven options. Short fixed enums (gender, status) stay native `Select`.

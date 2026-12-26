@@ -7,9 +7,10 @@ import { sendMessageAction } from "@/app/actions/messages"
 import { PageHeader, EmptyState } from "@/components/layout/page-header"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input, Select, Textarea } from "@/components/ui/input"
+import { Input, Textarea } from "@/components/ui/input"
 import { Field } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
+import { Combobox } from "@/components/ui/combobox"
 
 export const metadata: Metadata = { title: "Messages" }
 
@@ -44,7 +45,6 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
     select: { id: true, name: true },
   })
   const draft = preset ? PRESETS[preset] : undefined
-  const groups = [...new Set(options.map((o) => o.group))]
 
   return (
     <div className="space-y-6">
@@ -73,27 +73,14 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
                 key={preset ?? "blank"}
               >
                 <Field label="To" htmlFor="audience">
-                  <Select
+                  <Combobox
                     id="audience"
                     name="audience"
-                    defaultValue={draft?.to && options.some((o) => o.value === draft.to) ? draft.to : ""}
                     required
-                  >
-                    <option value="" disabled>
-                      Choose a group
-                    </option>
-                    {groups.map((group) => (
-                      <optgroup key={group} label={group}>
-                        {options
-                          .filter((o) => o.group === group)
-                          .map((o) => (
-                            <option key={o.value} value={o.value}>
-                              {o.label}
-                            </option>
-                          ))}
-                      </optgroup>
-                    ))}
-                  </Select>
+                    defaultValue={draft?.to && options.some((o) => o.value === draft.to) ? draft.to : ""}
+                    placeholder="Type a class, house, year or group"
+                    options={options.map((o) => ({ value: o.value, label: o.label, group: o.group }))}
+                  />
                 </Field>
                 <Field label="Subject" htmlFor="title">
                   <Input id="title" name="title" defaultValue={draft?.title} maxLength={120} required />

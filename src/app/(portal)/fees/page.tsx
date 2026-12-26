@@ -15,6 +15,7 @@ import { Input, Select } from "@/components/ui/input"
 import { Field } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table"
+import { Combobox } from "@/components/ui/combobox"
 
 export const metadata: Metadata = { title: "Fees & Levies" }
 
@@ -129,13 +130,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                 </Field>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Category" htmlFor="category">
-                    <Select id="category" name="category" defaultValue="OTHER">
-                      {feeCategoryOptions.map((o) => (
-                        <option key={o.value} value={o.value}>
-                          {o.label}
-                        </option>
-                      ))}
-                    </Select>
+                    <Combobox id="category" name="category" defaultValue="OTHER" required options={[...feeCategoryOptions]} />
                   </Field>
                   <Field label="Amount (₦)" htmlFor="amount">
                     <Input id="amount" name="amount" inputMode="decimal" placeholder="25000" required />

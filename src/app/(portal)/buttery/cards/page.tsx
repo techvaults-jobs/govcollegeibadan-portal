@@ -11,10 +11,11 @@ import { PageHeader, Stat } from "@/components/layout/page-header"
 import { UrlSearch } from "@/components/forms/url-filters"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input, Select } from "@/components/ui/input"
+import { Input } from "@/components/ui/input"
 import { Field } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table"
+import { Combobox } from "@/components/ui/combobox"
 
 export const metadata: Metadata = { title: "Buttery Cards" }
 
@@ -112,13 +113,13 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
               ) : (
                 <ActionForm action={issueCard} resetOnSuccess className="flex flex-col gap-3">
                   <Field label={`Boarder (${uncarded.length} without a card)`} htmlFor="studentId">
-                    <Select id="studentId" name="studentId" required>
-                      {uncarded.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.lastName} {s.firstName} · {s.admissionNo}
-                        </option>
-                      ))}
-                    </Select>
+                    <Combobox
+                      id="studentId"
+                      name="studentId"
+                      required
+                      placeholder="Type a name or admission number"
+                      options={uncarded.map((s) => ({ value: s.id, label: `${s.lastName} ${s.firstName}`, hint: s.admissionNo }))}
+                    />
                   </Field>
                   <Field label="Starting PIN" htmlFor="pin" hint="The parent or student can change it in the portal.">
                     <Input id="pin" name="pin" inputMode="numeric" maxLength={4} pattern="\d{4}" required />
