@@ -1,4 +1,5 @@
 import "server-only"
+import { notifyFamilies } from "@/lib/notify"
 import * as bcrypt from "bcryptjs"
 import { randomInt } from "node:crypto"
 import { prisma } from "@/lib/prisma"
@@ -53,6 +54,12 @@ export async function chargeCard(input: { cardNumber: string; pin: string; items
   if (!(await bcrypt.compare(input.pin, wallet.pinHash))) {
     const tries = wallet.failedPinCount + 1
     await prisma.wallet.update({ where: { id: wallet.id }, data: { failedPinCount: tries, isFrozen: tries >= MAX_PIN_TRIES } })
+    if (tries === MAX_PIN_TRIES)
+      await notifyFamilies([wallet.studentId], {
+        title: "Buttery card frozen",
+        message: `${wallet.student.firstName}'s card was frozen after ${MAX_PIN_TRIES} wrong PINs at the buttery. Unfreeze it or change the PIN under Buttery card.`,
+        actionUrl: "/my/wallet",
+      })
     throw new CardError(tries >= MAX_PIN_TRIES ? "Wrong PIN. The card is now frozen." : `Wrong PIN. ${MAX_PIN_TRIES - tries} tries left.`)
   }
   if (wallet.failedPinCount > 0) await prisma.wallet.update({ where: { id: wallet.id }, data: { failedPinCount: 0 } })

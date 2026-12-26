@@ -4,11 +4,15 @@ import { prisma } from "@/lib/prisma"
 import { verifyTransaction } from "@/lib/paystack"
 import { writeAudit } from "@/lib/audit"
 import { docNumber } from "@/lib/doc-number"
+import { UserError } from "@/lib/errors"
+import { notifyFamilies } from "@/lib/notify"
+import { naira } from "@/lib/utils"
 
 type Tx = Prisma.TransactionClient
 
 export function invoiceStatusFor(totalKobo: number, paidKobo: number): InvoiceStatus {
-  if (paidKobo >= totalKobo && totalKobo > 0) return "PAID"
+  // A full scholarship leaves nothing to pay, which counts as paid.
+  if (paidKobo >= totalKobo) return "PAID"
   if (paidKobo > 0) return "PART_PAID"
   return "UNPAID"
 }
@@ -38,6 +42,16 @@ async function applyPayment(tx: Tx, payment: Payment) {
       data: { paidKobo: { increment: payment.amountKobo } },
     })
     await tx.invoice.update({ where: { id: invoice.id }, data: { status: invoiceStatusFor(invoice.totalKobo, invoice.paidKobo) } })
+    const balance = invoice.totalKobo - invoice.paidKobo
+    await notifyFamilies(
+      [invoice.studentId],
+      {
+        title: `Payment received: ${naira(payment.amountKobo)}`,
+        message: balance > 0 ? `School fees payment received. ${naira(balance)} is still owed on the invoice.` : "School fees payment received. The invoice is fully paid.",
+        actionUrl: `/receipts/${payment.reference}`,
+      },
+      tx
+    )
   }
 
   if (payment.purpose === "STORE_ORDER" && payment.orderId) {
@@ -53,6 +67,16 @@ async function applyPayment(tx: Tx, payment: Payment) {
         // parent who paid still gets the item. Refusing a paid order is worse.
         await tx.product.update({ where: { id: item.productId }, data: { stock: { decrement: item.quantity } } })
       }
+      const order = await tx.storeOrder.findUniqueOrThrow({ where: { id: payment.orderId } })
+      await notifyFamilies(
+        [order.studentId],
+        {
+          title: `Store order ${order.number} paid`,
+          message: `${naira(payment.amountKobo)} received. The store will tell you when it is ready for collection.`,
+          actionUrl: `/receipts/${payment.reference}`,
+        },
+        tx
+      )
     }
   }
 
@@ -71,6 +95,15 @@ async function applyPayment(tx: Tx, payment: Payment) {
         description: payment.channel === "PAYSTACK" ? "Online top-up" : `Top-up (${payment.channel.toLowerCase().replace("_", " ")})`,
       },
     })
+    await notifyFamilies(
+      [wallet.studentId],
+      {
+        title: `Buttery card topped up: ${naira(payment.amountKobo)}`,
+        message: `The card balance is now ${naira(wallet.balanceKobo)}.`,
+        actionUrl: `/receipts/${payment.reference}`,
+      },
+      tx
+    )
   }
 }
 
@@ -194,6 +227,93 @@ export async function recordOfflinePayment(input: {
     entityType: "Payment",
     entityId: payment.reference,
     detail: { channel: input.channel, amountKobo: input.amountKobo, purpose: input.purpose },
+  })
+  return payment
+}
+
+/**
+ * Takes back a successful payment recorded by mistake: a transfer that bounced,
+ * a cash entry keyed twice, a payment against the wrong student. Undoes its
+ * effect in the same transaction that marks it REVERSED, so the two never
+ * disagree. Money already received is refunded outside the portal (bank or
+ * Paystack dashboard); this corrects the records.
+ */
+export async function reversePayment(input: { paymentId: string; reason: string; reversedById: string }) {
+  const payment = await prisma.$transaction(async (tx) => {
+    const claim = await tx.payment.updateMany({
+      where: { id: input.paymentId, status: "SUCCESS" },
+      data: { status: "REVERSED", reversedAt: new Date(), reversedById: input.reversedById, reversalReason: input.reason },
+    })
+    if (claim.count === 0) throw new UserError("Only a successful payment can be reversed, and only once.")
+    const p = await tx.payment.findUniqueOrThrow({ where: { id: input.paymentId } })
+    let studentId: string | null = null
+
+    if (p.purpose === "INVOICE" && p.invoiceId) {
+      const invoice = await tx.invoice.update({ where: { id: p.invoiceId }, data: { paidKobo: { decrement: p.amountKobo } } })
+      await tx.invoice.update({ where: { id: invoice.id }, data: { status: invoiceStatusFor(invoice.totalKobo, invoice.paidKobo) } })
+      studentId = invoice.studentId
+    }
+
+    if (p.purpose === "STORE_ORDER" && p.orderId) {
+      const order = await tx.storeOrder.findUniqueOrThrow({ where: { id: p.orderId }, include: { items: true } })
+      studentId = order.studentId
+      // A second payment for the same order (paid twice) still covers it.
+      const stillPaid = await tx.payment.count({ where: { orderId: order.id, status: "SUCCESS" } })
+      if (stillPaid === 0) {
+        if (order.status === "COLLECTED") throw new UserError("This order was already handed over. Recover the items first, then cancel the order.")
+        const reopened = await tx.storeOrder.updateMany({
+          where: { id: order.id, status: { in: ["PAID", "READY"] } },
+          data: { status: "PENDING_PAYMENT" },
+        })
+        if (reopened.count === 1) {
+          for (const item of order.items) {
+            await tx.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity } } })
+          }
+        }
+      }
+    }
+
+    if (p.purpose === "WALLET_TOPUP" && p.walletId) {
+      const taken = await tx.wallet.updateMany({
+        where: { id: p.walletId, balanceKobo: { gte: p.amountKobo } },
+        data: { balanceKobo: { decrement: p.amountKobo } },
+      })
+      const wallet = await tx.wallet.findUniqueOrThrow({ where: { id: p.walletId } })
+      if (taken.count === 0)
+        throw new UserError(`The card has only ${naira(wallet.balanceKobo)} left; the rest of this top-up was already spent. Use a balance correction instead.`)
+      await tx.walletTransaction.create({
+        data: {
+          walletId: wallet.id,
+          type: "ADJUSTMENT",
+          amountKobo: -p.amountKobo,
+          balanceAfterKobo: wallet.balanceKobo,
+          reference: `REVERSAL-${p.reference}`,
+          description: `Top-up ${p.reference} reversed`,
+          operatorId: input.reversedById,
+        },
+      })
+      studentId = wallet.studentId
+    }
+
+    if (studentId) {
+      await notifyFamilies(
+        [studentId],
+        {
+          title: `Payment ${p.reference} reversed`,
+          message: `The bursary reversed ${naira(p.amountKobo)}: ${input.reason}. Contact the bursary if you have questions.`,
+          actionUrl: `/receipts/${p.reference}`,
+        },
+        tx
+      )
+    }
+    return p
+  })
+  await writeAudit({
+    userId: input.reversedById,
+    action: "UPDATE",
+    entityType: "Payment",
+    entityId: payment.reference,
+    detail: { reversed: true, amountKobo: payment.amountKobo, purpose: payment.purpose, reason: input.reason },
   })
   return payment
 }

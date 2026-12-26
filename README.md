@@ -8,7 +8,8 @@ Styled after the school's own website: maroon `#680009`, navy `#002F67` and gold
 
 | Area | For parents & students | For staff |
 | --- | --- | --- |
-| **Fees & levies** | See each term's bill, pay all or part online (card, transfer, USSD through Paystack), print receipts | Set fees per term (all students, boarders only, day only, by class), bill the whole school in one click, record bank transfers, cash and POS, follow up balances |
+| **Fees & levies** | See each term's bill, pay all or part online (card, transfer, USSD through Paystack), print receipts | Set fees per term (all students, boarders only, day only, by class), bill the whole school in one click, record bank transfers, cash and POS, discounts, scholarships, waivers and extra charges per invoice, reverse a payment keyed by mistake (kept on record, marked reversed), follow up balances, collections report (by day, channel, purpose and class) |
+| **Notifications** | The bell tells families about new bills, payments, discounts, reversals, published report cards, store orders ready, and a frozen buttery card | |
 | **Results** | View and print published report cards | Teachers enter CA and exam scores for their own subjects; form teachers compile positions, averages and remarks; the principal publishes; class broadsheet |
 | **Hostel** | The boarder's resumption list opens once the hostel fee is paid; see which items were checked in | House masters allocate rooms and beds and tick items at resumption; boarders with unpaid hostel fees are sent to the bursary first |
 | **School store** | Order uniforms, sportswear, books and stationery (filtered by class), pay online, track to collection | Manage products, prices and stock; pack orders, mark them ready and handed over; take cash or POS payments |
@@ -72,6 +73,8 @@ For online payments locally, put Paystack **test** keys in `.env`. Without keys,
 - Every amount is whole **kobo** in an integer (`…Kobo` fields). No floats.
 - A Paystack payment is written `PENDING` before the parent leaves, and becomes `SUCCESS` only after the server asks Paystack's verify API. The callback page and the signed webhook both settle it; a conditional update means it is applied exactly once.
 - Underpayments (or a payment missing the passed-on Paystack fee) are refused and logged.
+- A discount is a negative line against the item it reduces, and can never take an invoice below what has already been paid, even when two people apply one at once.
+- A reversal marks the payment `REVERSED` and undoes its effect in the same transaction: off the invoice, the order reopened and restocked, or the top-up taken off the card (refused if already spent).
 - Buttery charges take the balance with `balance >= total` inside a transaction, so two tills can never overspend a card. Five wrong PINs freeze it.
 - Every payment, change to fees, results or access, sign-in and refused attempt is written to the audit trail.
 

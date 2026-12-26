@@ -26,17 +26,26 @@ export function ActionForm({ action, children, className, resetOnSuccess, onSucc
   // A dropped connection makes the action call itself throw, which would
   // otherwise replace the whole page with the error screen. Answer it like
   // any other refusal instead, so the person keeps what they typed.
+  //
+  // The answer is shown here, as soon as it arrives, not in an effect: a form
+  // that its own success removes from the page (a reversed payment, a deleted
+  // line) would otherwise unmount before it could say anything.
   const safeAction = React.useCallback(
     async (prev: ActionState, form: FormData): Promise<ActionState> => {
+      let result: ActionState
       try {
-        return await action(prev, form)
+        result = await action(prev, form)
       } catch (error) {
         const offline = typeof navigator !== "undefined" && !navigator.onLine
         if (offline || (error instanceof TypeError && /fetch|network/i.test(error.message))) {
-          return { ok: false, message: "You appear to be offline. Nothing was saved; check your connection and try again.", at: Date.now() }
+          result = { ok: false, message: "You appear to be offline. Nothing was saved; check your connection and try again.", at: Date.now() }
+        } else {
+          throw error
         }
-        throw error
       }
+      if (result?.ok) toast.success(result.message)
+      else if (result) toast.error(result.message)
+      return result
     },
     [action]
   )
@@ -48,14 +57,9 @@ export function ActionForm({ action, children, className, resetOnSuccess, onSucc
   })
 
   useEffect(() => {
-    if (!state) return
-    if (state.ok) {
-      toast.success(state.message)
-      if (resetOnSuccess) formRef.current?.reset()
-      onSuccessRef.current?.(state)
-    } else {
-      toast.error(state.message)
-    }
+    if (!state?.ok) return
+    if (resetOnSuccess) formRef.current?.reset()
+    onSuccessRef.current?.(state)
   }, [state, resetOnSuccess])
 
   return (

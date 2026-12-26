@@ -11,9 +11,9 @@
 import { createHmac } from "node:crypto"
 import * as bcrypt from "bcryptjs"
 import { prisma } from "../src/lib/prisma"
-import { recordOfflinePayment, settlePaystackPayment, chargeWithPaystackFee } from "../src/lib/payments"
+import { recordOfflinePayment, settlePaystackPayment, chargeWithPaystackFee, reversePayment, invoiceStatusFor } from "../src/lib/payments"
 import { chargeCard, CardError, MAX_PIN_TRIES } from "../src/lib/wallet"
-import { hostelFeePaid, feeApplies } from "../src/lib/invoices"
+import { hostelFeePaid, feeApplies, adjustInvoice, removeAdjustment } from "../src/lib/invoices"
 import { validWebhookSignature } from "../src/lib/paystack"
 import { gradeFor, rankWithTies, scoreRow } from "../src/lib/grading"
 
@@ -72,7 +72,7 @@ async function main() {
   const student = await prisma.student.create({
     data: { admissionNo: `CHECK/${tag}`, firstName: "Check", lastName: tag, classArmId: arm.id, isBoarder: true },
   })
-  const created: { items: string[] } = { items: [] }
+  const created: { items: string[]; products: string[] } = { items: [], products: [] }
 
   try {
     console.log("\nInvoices")
@@ -236,6 +236,78 @@ async function main() {
     const topped = await prisma.wallet.findUniqueOrThrow({ where: { id: wallet.id } })
     check("a cash top-up adds to the balance", topped.balanceKobo === w.balanceKobo + 2_000_00)
 
+    console.log("\nDiscounts and charges")
+    // The invoice is fully paid: ₦30,000 of ₦30,000.
+    const refused = async (work: Promise<unknown>) => work.then(() => null, (e: Error) => e.message)
+    const adj = (kind: "DISCOUNT" | "CHARGE", category: "TUITION" | "HOSTEL" | "OTHER", amountKobo: number) =>
+      adjustInvoice({ invoiceId: invoice.id, kind, category, amountKobo, description: `${kind} ${tag}`, addedById: operator.id })
+    check("a discount below what is already paid is refused", (await refused(adj("DISCOUNT", "TUITION", 1_000_00))) !== null)
+    const extra = await adj("CHARGE", "OTHER", 2_000_00)
+    inv = await prisma.invoice.findUniqueOrThrow({ where: { id: invoice.id } })
+    check("an extra charge raises the total and reopens the invoice", inv.totalKobo === 32_000_00 && inv.status === "PART_PAID", inv)
+    check("a discount larger than the item it reduces is refused", (await refused(adj("DISCOUNT", "TUITION", 10_500_00))) !== null)
+    await adj("DISCOUNT", "TUITION", 1_500_00)
+    // ₦500 still owed; two bursary staff each try a ₦400 discount at once.
+    const both = await Promise.allSettled([adj("DISCOUNT", "TUITION", 400_00), adj("DISCOUNT", "TUITION", 400_00)])
+    inv = await prisma.invoice.findUniqueOrThrow({ where: { id: invoice.id } })
+    check(
+      "two simultaneous discounts cannot push the invoice below what is paid",
+      both.filter((r) => r.status === "fulfilled").length === 1 && inv.totalKobo === 30_100_00 && inv.paidKobo === 30_000_00,
+      { both: both.map((r) => r.status), inv }
+    )
+    check("removing a charge that paid money depends on is refused", (await refused(removeAdjustment(extra.line.id))) !== null)
+    check("a full scholarship counts as paid", invoiceStatusFor(0, 0) === "PAID")
+
+    console.log("\nReversals")
+    const cash = await prisma.payment.findFirstOrThrow({ where: { invoiceId: invoice.id, channel: "CASH", status: "SUCCESS" } })
+    await reversePayment({ paymentId: cash.id, reason: "Check: keyed twice", reversedById: operator.id })
+    inv = await prisma.invoice.findUniqueOrThrow({ where: { id: invoice.id } })
+    check("reversing a fees payment takes it off the invoice", inv.paidKobo === 25_000_00 && inv.status === "PART_PAID", inv)
+    check("a payment cannot be reversed twice", (await refused(reversePayment({ paymentId: cash.id, reason: "again", reversedById: operator.id }))) !== null)
+    const reversedCash = await prisma.payment.findUniqueOrThrow({ where: { id: cash.id } })
+    check("the reversed payment stays on record, marked REVERSED", reversedCash.status === "REVERSED" && reversedCash.reversalReason === "Check: keyed twice")
+
+    const product = await prisma.product.create({ data: { name: `Check ${tag}`, sku: `SKU-${tag}`, category: "OTHER", priceKobo: 1_000_00, stock: 10 } })
+    created.products.push(product.id)
+    const paidOrder = await prisma.storeOrder.create({
+      data: {
+        number: `ORD-${tag}-R`,
+        studentId: student.id,
+        placedById: operator.id,
+        totalKobo: 2_000_00,
+        items: { create: { productId: product.id, quantity: 2, unitPriceKobo: 1_000_00 } },
+      },
+    })
+    const orderPayment = await recordOfflinePayment({ purpose: "STORE_ORDER", channel: "POS", amountKobo: 2_000_00, orderId: paidOrder.id, recordedById: operator.id })
+    await reversePayment({ paymentId: orderPayment.id, reason: "Check: wrong student", reversedById: operator.id })
+    const [reopened, restocked] = await Promise.all([
+      prisma.storeOrder.findUniqueOrThrow({ where: { id: paidOrder.id } }),
+      prisma.product.findUniqueOrThrow({ where: { id: product.id } }),
+    ])
+    check("reversing an order payment reopens the order and restocks it", reopened.status === "PENDING_PAYMENT" && restocked.stock === 10, { reopened, restocked })
+
+    const topUp = await recordOfflinePayment({ purpose: "WALLET_TOPUP", channel: "CASH", amountKobo: 1_000_00, walletId: wallet.id, recordedById: operator.id })
+    await prisma.wallet.update({ where: { id: wallet.id }, data: { balanceKobo: 50_00 } }) // most of it spent
+    const spent = await refused(reversePayment({ paymentId: topUp.id, reason: "Check: bounced", reversedById: operator.id }))
+    const [afterSpent, topUpAfter] = await Promise.all([
+      prisma.wallet.findUniqueOrThrow({ where: { id: wallet.id } }),
+      prisma.payment.findUniqueOrThrow({ where: { id: topUp.id } }),
+    ])
+    check(
+      "a top-up already spent cannot be reversed, and nothing changes",
+      spent !== null && afterSpent.balanceKobo === 50_00 && topUpAfter.status === "SUCCESS",
+      { spent, afterSpent, status: topUpAfter.status }
+    )
+    await prisma.wallet.update({ where: { id: wallet.id }, data: { balanceKobo: 1_500_00 } })
+    await reversePayment({ paymentId: topUp.id, reason: "Check: bounced", reversedById: operator.id })
+    const afterReversal = await prisma.wallet.findUniqueOrThrow({ where: { id: wallet.id } })
+    const reversalTxn = await prisma.walletTransaction.findUnique({ where: { reference: `REVERSAL-${topUp.reference}` } })
+    check(
+      "reversing a top-up takes it off the card and records it",
+      afterReversal.balanceKobo === 500_00 && reversalTxn?.amountKobo === -1_000_00 && reversalTxn.balanceAfterKobo === 500_00,
+      { afterReversal, reversalTxn }
+    )
+
     console.log("\nFees and grading")
     check(
       "a boarders-only fee skips day students",
@@ -258,8 +330,11 @@ async function main() {
     )
   } finally {
     await prisma.payment.deleteMany({ where: { reference: { contains: tag } } })
-    await prisma.payment.deleteMany({ where: { OR: [{ invoice: { studentId: student.id } }, { wallet: { studentId: student.id } }] } })
+    await prisma.payment.deleteMany({
+      where: { OR: [{ invoice: { studentId: student.id } }, { wallet: { studentId: student.id } }, { order: { studentId: student.id } }] },
+    })
     await prisma.student.delete({ where: { id: student.id } })
+    await prisma.product.deleteMany({ where: { id: { in: created.products } } })
     await prisma.butteryItem.deleteMany({ where: { id: { in: created.items } } })
   }
 

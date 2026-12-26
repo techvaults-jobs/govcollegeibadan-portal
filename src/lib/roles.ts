@@ -33,6 +33,8 @@ const CAPABILITIES = {
   "fees.view": ["SUPER_ADMIN", "PRINCIPAL", "BURSAR"],
   "fees.manage": ["SUPER_ADMIN", "BURSAR"],
   "payments.record": ["SUPER_ADMIN", "BURSAR"],
+  /** Undo a payment recorded by mistake. Refunds themselves happen outside the portal. */
+  "payments.reverse": ["SUPER_ADMIN", "BURSAR"],
   "hostel.view": ["SUPER_ADMIN", "PRINCIPAL", "HOUSE_MASTER", "BURSAR"],
   "hostel.manage": ["SUPER_ADMIN", "HOUSE_MASTER"],
   "store.manage": ["SUPER_ADMIN", "STORE_KEEPER"],

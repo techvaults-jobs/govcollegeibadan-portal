@@ -6,7 +6,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { signOut } from "next-auth/react"
 import type { UserRole } from "@prisma/client"
-import { LogOut, Menu, UserCircle2, X } from "lucide-react"
+import { Bell, LogOut, Menu, UserCircle2, X } from "lucide-react"
 import { Brand } from "./brand"
 import { SidebarNav } from "./sidebar"
 import { mobileTabsFor, NAV } from "./nav"
@@ -14,14 +14,14 @@ import { clearOfflinePages, InstallPrompt } from "./pwa"
 import { ROLE_LABELS } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 
-type Props = { user: { name: string; role: UserRole }; termLabel: string | null; children: React.ReactNode }
+type Props = { user: { name: string; role: UserRole }; termLabel: string | null; unread: number; children: React.ReactNode }
 
 function leave() {
   clearOfflinePages()
   signOut({ callbackUrl: "/login" })
 }
 
-export function AppShell({ user, termLabel, children }: Props) {
+export function AppShell({ user, termLabel, unread, children }: Props) {
   const [open, setOpen] = useState(false)
   // No page scroll behind an open drawer.
   useEffect(() => {
@@ -101,6 +101,18 @@ export function AppShell({ user, termLabel, children }: Props) {
             <span className="hidden rounded-full bg-gold-50 px-3 py-1 text-xs font-semibold text-gold-700 md:inline">{termLabel}</span>
           ) : null}
           <div className="ml-auto flex items-center gap-1 sm:gap-3">
+            <Link
+              href="/notifications"
+              className="relative rounded-md p-2 text-navy hover:bg-muted"
+              aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+            >
+              <Bell className="h-5 w-5" />
+              {unread ? (
+                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-maroon px-1 text-[10px] font-bold leading-none text-white">
+                  {unread > 99 ? "99+" : unread}
+                </span>
+              ) : null}
+            </Link>
             <Link href="/account" className="flex items-center gap-2 rounded-md p-1.5 text-sm hover:bg-muted" aria-label="My account">
               <UserCircle2 className="h-7 w-7 text-navy" />
               <span className="hidden flex-col leading-tight sm:flex">

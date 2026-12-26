@@ -30,7 +30,7 @@ export default async function MyFeesPage() {
           where: { status: { not: "CANCELLED" } },
           include: {
             term: { include: { session: true } },
-            lines: true,
+            lines: { orderBy: { createdAt: "asc" } },
             payments: { where: { status: "SUCCESS" }, orderBy: { paidAt: "desc" } },
           },
           orderBy: { createdAt: "desc" },
@@ -74,7 +74,9 @@ export default async function MyFeesPage() {
                         {invoice.lines.map((line) => (
                           <TR key={line.id}>
                             <TD>{line.description}</TD>
-                            <TD className="text-right">{naira(line.amountKobo)}</TD>
+                            <TD className={line.amountKobo < 0 ? "text-right text-emerald-700" : "text-right"}>
+                              {line.amountKobo < 0 ? `− ${naira(-line.amountKobo)}` : naira(line.amountKobo)}
+                            </TD>
                           </TR>
                         ))}
                         <TR className="font-semibold">

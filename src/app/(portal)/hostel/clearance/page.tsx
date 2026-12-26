@@ -48,7 +48,7 @@ export default async function ClearancePage({ searchParams }: { searchParams: Pr
   const rows = boarders.map((s) => {
     const inv = s.invoices[0]
     const hostelDue = inv?.lines.reduce((sum, l) => sum + l.amountKobo, 0) ?? 0
-    const paid = !!inv && inv.status !== "CANCELLED" && (inv.status === "PAID" || (hostelDue > 0 && inv.paidKobo >= hostelDue))
+    const paid = !!inv && inv.status !== "CANCELLED" && (inv.status === "PAID" || (inv.lines.length > 0 && inv.paidKobo >= hostelDue))
     const ticked = s._count.checklistTicks
     const state = !paid ? "unpaid" : ticked >= itemCount ? "cleared" : ticked > 0 ? "partial" : "waiting"
     return { s, paid, ticked, state }

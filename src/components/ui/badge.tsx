@@ -35,6 +35,7 @@ const STATUS_VARIANT: Record<string, VariantProps<typeof badgeVariants>["variant
   DRAFT: "muted",
   UNPAID: "danger",
   FAILED: "danger",
+  REVERSED: "danger",
   ABANDONED: "muted",
   CANCELLED: "muted",
   WITHDRAWN: "muted",

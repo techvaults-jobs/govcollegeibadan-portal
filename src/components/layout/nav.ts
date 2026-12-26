@@ -1,5 +1,6 @@
 import type { UserRole } from "@prisma/client"
 import {
+  TrendingUp,
   BadgeCheck,
   BedDouble,
   BookOpen,
@@ -88,6 +89,7 @@ export const NAV: NavSection[] = [
       { href: "/fees", label: "Fees & Levies", icon: Layers, roles: ["SUPER_ADMIN", "PRINCIPAL", "BURSAR"] },
       { href: "/fees/invoices", label: "Invoices", icon: Receipt, roles: ["SUPER_ADMIN", "PRINCIPAL", "BURSAR"] },
       { href: "/fees/payments", label: "Payments", icon: CreditCard, roles: ["SUPER_ADMIN", "PRINCIPAL", "BURSAR"] },
+      { href: "/fees/reports", label: "Collections Report", icon: TrendingUp, roles: ["SUPER_ADMIN", "PRINCIPAL", "BURSAR"] },
     ],
   },
   {
@@ -142,6 +144,7 @@ const SHORT_LABELS: Record<string, string> = {
   "/dashboard": "Home",
   "/fees/payments": "Payments",
   "/fees/invoices": "Invoices",
+  "/fees/reports": "Report",
   "/fees": "Fees",
   "/results/reports": "Reports",
   "/results/scores": "Scores",

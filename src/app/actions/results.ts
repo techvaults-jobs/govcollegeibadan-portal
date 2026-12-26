@@ -8,8 +8,9 @@ import { runAction, ok, fail, text } from "@/lib/actions"
 import type { ActionState } from "@/lib/action-state"
 import { scoreRow } from "@/lib/grading"
 import { compileClassReports } from "@/lib/reports"
-import { getSettings } from "@/lib/terms"
+import { getSettings, termLabel } from "@/lib/terms"
 import { writeAudit } from "@/lib/audit"
+import { notifyEachFamily } from "@/lib/notify"
 
 /** A teacher may enter scores only for subjects assigned to them, and only in the current term. */
 async function assertCanScore(user: CurrentUser, classArmId: string, subjectId: string, termId: string) {
@@ -142,6 +143,20 @@ export async function setReportsPublished(_: ActionState, form: FormData): Promi
       where: { termId, student: { classArmId } },
       data: publish ? { status: "PUBLISHED", publishedAt: new Date() } : { status: "DRAFT", publishedAt: null },
     })
+    if (publish && updated.count) {
+      const [reports, term] = await Promise.all([
+        prisma.termReport.findMany({ where: { termId, student: { classArmId }, status: "PUBLISHED" }, select: { studentId: true } }),
+        prisma.term.findUniqueOrThrow({ where: { id: termId }, include: { session: true } }),
+      ])
+      await notifyEachFamily(
+        reports.map((r) => r.studentId),
+        (s) => ({
+          title: `${termLabel(term)} report card is out`,
+          message: `${s.firstName}'s report card for ${termLabel(term)} has been published.`,
+          actionUrl: "/my/results",
+        })
+      )
+    }
     await writeAudit({
       userId: user.id,
       action: "PUBLISH",

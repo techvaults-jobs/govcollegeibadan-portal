@@ -10,6 +10,11 @@ import { PURPOSE_LABELS } from "@/lib/options"
 import { termLabel } from "@/lib/terms"
 import { PrintButton } from "@/components/forms/print-button"
 import { StatusBadge } from "@/components/ui/badge"
+import { reversePaymentAction } from "@/app/actions/fees"
+import { ActionForm, SubmitButton } from "@/components/forms/action-form"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Field } from "@/components/ui/label"
 
 export const metadata: Metadata = { title: "Receipt" }
 
@@ -46,6 +51,11 @@ export default async function ReceiptPage({ params }: { params: Promise<{ refere
     ["Paid via", payment.channel === "PAYSTACK" ? "Paystack (online)" : payment.channel.replace("_", " ").toLowerCase()],
     ["Paid by", payment.payerName ?? "—"],
   ]
+  if (payment.status === "REVERSED") {
+    const by = payment.reversedById ? await prisma.user.findUnique({ where: { id: payment.reversedById }, select: { name: true } }) : null
+    rows.push(["Reversed", `${formatDateTime(payment.reversedAt)}${by ? ` by ${by.name}` : ""}`], ["Reason", payment.reversalReason ?? "—"])
+  }
+  const canReverse = can(user.role, "payments.reverse") && payment.status === "SUCCESS"
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -54,7 +64,15 @@ export default async function ReceiptPage({ params }: { params: Promise<{ refere
           <Printer /> Print receipt
         </PrintButton>
       </div>
-      <div className="surface-card overflow-hidden bg-white">
+      <div className="surface-card relative overflow-hidden bg-white">
+        {payment.status === "REVERSED" ? (
+          <p
+            aria-hidden
+            className="pointer-events-none absolute inset-0 flex select-none items-center justify-center font-heading text-7xl font-black uppercase tracking-widest text-destructive/15 [transform:rotate(-18deg)]"
+          >
+            Reversed
+          </p>
+        ) : null}
         <div className="flex items-center gap-4 border-b-4 border-maroon bg-navy px-6 py-5 text-white">
           <Image src="/brand/shield.png" alt="" width={48} height={56} />
           <div>
@@ -90,7 +108,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ refere
             </ul>
           ) : null}
           <div className="mt-6 flex items-center justify-between rounded-md bg-gold-50 px-4 py-3">
-            <span className="font-heading font-bold text-navy">Amount paid</span>
+            <span className="font-heading font-bold text-navy">{payment.status === "REVERSED" ? "Amount (reversed)" : "Amount paid"}</span>
             <span className="font-heading text-2xl font-bold text-maroon">{naira(payment.amountKobo)}</span>
           </div>
           {payment.invoice ? (
@@ -103,6 +121,27 @@ export default async function ReceiptPage({ params }: { params: Promise<{ refere
           </p>
         </div>
       </div>
+      {canReverse ? (
+        <Card className="no-print mt-6 border-destructive/30">
+          <CardHeader>
+            <CardTitle className="text-destructive">Reverse this payment</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="mb-3 text-sm text-muted-foreground">
+              For a transfer that bounced, a payment keyed twice or against the wrong student. It is taken off the{" "}
+              {payment.purpose === "INVOICE" ? "invoice" : payment.purpose === "STORE_ORDER" ? "order" : "buttery card"}, the family is told,
+              and it stays in the records marked reversed. Any refund is made outside the portal.
+            </p>
+            <ActionForm action={reversePaymentAction} confirm={`Reverse ${naira(payment.amountKobo)}? This cannot be undone.`} className="flex flex-col gap-3">
+              <input type="hidden" name="paymentId" value={payment.id} />
+              <Field label="Reason" htmlFor="reason">
+                <Input id="reason" name="reason" placeholder="e.g. Transfer bounced" required minLength={5} />
+              </Field>
+              <SubmitButton variant="destructive">Reverse payment</SubmitButton>
+            </ActionForm>
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   )
 }

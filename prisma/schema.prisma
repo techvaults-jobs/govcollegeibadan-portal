@@ -413,7 +413,11 @@ model InvoiceLine {
   feeItem     FeeItem?    @relation(fields: [feeItemId], references: [id], onDelete: SetNull)
   description String
   category    FeeCategory
+  /// Negative for a discount, scholarship or waiver set by the bursary.
   amountKobo  Int
+  /// Set on lines added by hand (discounts and extra charges), not by billing.
+  addedById   String?
+  createdAt   DateTime    @default(now())
 }
 
 enum PaymentPurpose {
@@ -434,6 +438,9 @@ enum PaymentStatus {
   SUCCESS
   FAILED
   ABANDONED
+  /// Taken back by the bursary (a bounced transfer, a payment keyed against the
+  /// wrong student). Its effect on the invoice, order or card was undone.
+  REVERSED
 }
 
 /// Every naira that comes in, from any channel, for any purpose. A Paystack
@@ -441,32 +448,35 @@ enum PaymentStatus {
 /// SUCCESS only after the server verifies it with Paystack (callback or
 /// webhook, whichever lands first; `reference` keeps it from counting twice).
 model Payment {
-  id           String         @id @default(cuid())
-  reference    String         @unique
-  purpose      PaymentPurpose
-  channel      PaymentChannel
-  status       PaymentStatus  @default(PENDING)
-  amountKobo   Int
+  id             String         @id @default(cuid())
+  reference      String         @unique
+  purpose        PaymentPurpose
+  channel        PaymentChannel
+  status         PaymentStatus  @default(PENDING)
+  amountKobo     Int
   /// What the payer was asked to pay: amountKobo plus Paystack's fee when the
   /// school passes the fee on. Paystack must report at least this much.
-  chargeKobo   Int?
+  chargeKobo     Int?
   /// Paystack's charge, for reconciliation. Not added to what the school receives.
-  feesKobo     Int?
-  invoiceId    String?
-  invoice      Invoice?       @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
-  orderId      String?
-  order        StoreOrder?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
-  walletId     String?
-  wallet       Wallet?        @relation(fields: [walletId], references: [id], onDelete: SetNull)
-  payerEmail   String?
-  payerName    String?
-  paidById     String? // the signed-in user who started or recorded it
-  recordedById String? // bursar who keyed an offline payment
-  note         String?
-  gatewayData  Json?
-  paidAt       DateTime?
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
+  feesKobo       Int?
+  invoiceId      String?
+  invoice        Invoice?       @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  orderId        String?
+  order          StoreOrder?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  walletId       String?
+  wallet         Wallet?        @relation(fields: [walletId], references: [id], onDelete: SetNull)
+  payerEmail     String?
+  payerName      String?
+  paidById       String? // the signed-in user who started or recorded it
+  recordedById   String? // bursar who keyed an offline payment
+  note           String?
+  gatewayData    Json?
+  paidAt         DateTime?
+  reversedAt     DateTime?
+  reversedById   String?
+  reversalReason String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 
   @@index([status, createdAt])
   @@index([invoiceId])

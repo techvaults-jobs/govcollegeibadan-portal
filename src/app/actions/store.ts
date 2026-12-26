@@ -15,6 +15,7 @@ import { startCheckout } from "@/lib/checkout"
 import { paystackConfigured } from "@/lib/paystack"
 import { recordOfflinePayment } from "@/lib/payments"
 import { writeAudit } from "@/lib/audit"
+import { notifyFamilies } from "@/lib/notify"
 import { CLASS_LEVELS, PRODUCT_CATEGORIES } from "@/lib/options"
 
 const productSchema = z.object({
@@ -185,6 +186,14 @@ export async function advanceOrder(_: ActionState, form: FormData): Promise<Acti
       data: { status: to, ...(to === "COLLECTED" ? { collectedAt: new Date(), handedById: user.id } : {}) },
     })
     if (done.count === 0) return fail(`The order must be ${from.toLowerCase()} first.`)
+    if (to === "READY") {
+      const order = await prisma.storeOrder.findUniqueOrThrow({ where: { id } })
+      await notifyFamilies([order.studentId], {
+        title: `Store order ${order.number} is ready`,
+        message: "It is packed and waiting at the school store for collection.",
+        actionUrl: "/my/orders",
+      })
+    }
     await writeAudit({ userId: user.id, action: "UPDATE", entityType: "StoreOrder", entityId: id, detail: { to } })
     revalidatePath("/store/orders")
     return ok(to === "READY" ? "Marked ready for collection." : "Marked collected.")

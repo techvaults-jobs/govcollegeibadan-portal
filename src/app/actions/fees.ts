@@ -10,8 +10,8 @@ import { runAction, ok, fail, text } from "@/lib/actions"
 import type { ActionState } from "@/lib/action-state"
 import { toKobo, naira } from "@/lib/utils"
 import { writeAudit } from "@/lib/audit"
-import { generateInvoices } from "@/lib/invoices"
-import { recordOfflinePayment } from "@/lib/payments"
+import { adjustInvoice, generateInvoices, removeAdjustment } from "@/lib/invoices"
+import { recordOfflinePayment, reversePayment } from "@/lib/payments"
 import { startCheckout } from "@/lib/checkout"
 
 const LEVELS: ClassLevel[] = ["JSS1", "JSS2", "JSS3", "SSS1", "SSS2", "SSS3"]
@@ -124,6 +124,67 @@ export async function cancelInvoice(_: ActionState, form: FormData): Promise<Act
     await writeAudit({ userId: user.id, action: "UPDATE", entityType: "Invoice", entityId: id, detail: "cancelled" })
     revalidatePath(`/fees/invoices/${id}`)
     return ok("Invoice cancelled.")
+  })
+}
+
+const adjustmentSchema = z.object({
+  invoiceId: z.string().min(1),
+  kind: z.enum(["DISCOUNT", "CHARGE"]),
+  category: feeSchema.shape.category,
+  description: z.string().min(3, "Say what it is for, e.g. Staff child: 50% tuition").max(120),
+})
+
+/** Discount, scholarship, waiver or extra charge on one invoice. */
+export async function addInvoiceAdjustment(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const user = await assertCapability("fees.manage")
+    const data = adjustmentSchema.parse({
+      invoiceId: form.get("invoiceId"),
+      kind: form.get("kind"),
+      category: form.get("category"),
+      description: text(form, "description"),
+    })
+    const amountKobo = toKobo(form.get("amount"))
+    if (!amountKobo) return fail("Enter the amount in naira.")
+    const { line, invoice } = await adjustInvoice({ ...data, amountKobo, addedById: user.id })
+    await writeAudit({
+      userId: user.id,
+      action: "UPDATE",
+      entityType: "Invoice",
+      entityId: invoice.number,
+      detail: { adjustment: data.kind, category: data.category, amountKobo: line.amountKobo, description: data.description },
+    })
+    revalidatePath(`/fees/invoices/${invoice.id}`)
+    return ok(`${data.kind === "DISCOUNT" ? "Discount" : "Charge"} of ${naira(amountKobo)} added. New total ${naira(invoice.totalKobo)}.`)
+  })
+}
+
+export async function deleteInvoiceAdjustment(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const user = await assertCapability("fees.manage")
+    const { line, invoice } = await removeAdjustment(String(form.get("lineId")))
+    await writeAudit({
+      userId: user.id,
+      action: "UPDATE",
+      entityType: "Invoice",
+      entityId: invoice.number,
+      detail: { removedAdjustment: line.description, amountKobo: line.amountKobo },
+    })
+    revalidatePath(`/fees/invoices/${invoice.id}`)
+    return ok(`Removed. New total ${naira(invoice.totalKobo)}.`)
+  })
+}
+
+export async function reversePaymentAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const user = await assertCapability("payments.reverse")
+    const reason = text(form, "reason")
+    if (!reason || reason.length < 5) return fail("Give the reason, e.g. Transfer bounced, or Keyed against the wrong student.")
+    const payment = await reversePayment({ paymentId: String(form.get("paymentId")), reason: reason.slice(0, 200), reversedById: user.id })
+    revalidatePath(`/receipts/${payment.reference}`)
+    revalidatePath("/fees/payments")
+    if (payment.invoiceId) revalidatePath(`/fees/invoices/${payment.invoiceId}`)
+    return ok(`Payment ${payment.reference} (${naira(payment.amountKobo)}) reversed.`)
   })
 }
 

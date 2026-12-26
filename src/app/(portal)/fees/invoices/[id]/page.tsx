@@ -1,13 +1,14 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { Printer } from "lucide-react"
+import { Printer, X } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
 import { can } from "@/lib/roles"
 import { formatDate, formatDateTime, fullName, labelize, naira } from "@/lib/utils"
 import { termLabel } from "@/lib/terms"
-import { recordPayment, cancelInvoice } from "@/app/actions/fees"
+import { recordPayment, cancelInvoice, addInvoiceAdjustment, deleteInvoiceAdjustment } from "@/app/actions/fees"
+import { feeCategoryOptions } from "@/lib/options"
 import { PageHeader } from "@/components/layout/page-header"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { PrintButton } from "@/components/forms/print-button"
@@ -27,13 +28,15 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
     include: {
       student: { include: { classArm: true, guardians: { include: { parent: { include: { user: true } } } } } },
       term: { include: { session: true } },
-      lines: true,
+      lines: { orderBy: { createdAt: "asc" } },
       payments: { orderBy: { createdAt: "desc" } },
     },
   })
   if (!invoice) notFound()
   const balance = invoice.totalKobo - invoice.paidKobo
   const canRecord = can(user.role, "payments.record") && invoice.status !== "CANCELLED" && balance > 0
+  const canAdjust = can(user.role, "fees.manage") && invoice.status !== "CANCELLED"
+  const billedCategories = [...new Set(invoice.lines.filter((l) => l.amountKobo > 0).map((l) => l.category))]
 
   return (
     <div className="space-y-6">
@@ -72,9 +75,28 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
               <TBody>
                 {invoice.lines.map((line) => (
                   <TR key={line.id}>
-                    <TD>{line.description}</TD>
+                    <TD>
+                      {line.description}
+                      {line.addedById ? (
+                        <Badge variant={line.amountKobo < 0 ? "success" : "warning"} className="ml-2">
+                          {line.amountKobo < 0 ? "Discount" : "Extra charge"}
+                        </Badge>
+                      ) : null}
+                    </TD>
                     <TD className="text-muted-foreground">{labelize(line.category)}</TD>
-                    <TD className="text-right">{naira(line.amountKobo)}</TD>
+                    <TD className={line.amountKobo < 0 ? "text-right text-emerald-700" : "text-right"}>
+                      <span className="inline-flex items-center gap-1">
+                        {line.amountKobo < 0 ? `− ${naira(-line.amountKobo)}` : naira(line.amountKobo)}
+                        {canAdjust && line.addedById ? (
+                          <ActionForm action={deleteInvoiceAdjustment} confirm={`Remove "${line.description}" from this invoice?`} className="no-print">
+                            <input type="hidden" name="lineId" value={line.id} />
+                            <button className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive" aria-label="Remove">
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </ActionForm>
+                        ) : null}
+                      </span>
+                    </TD>
                   </TR>
                 ))}
                 <TR className="bg-muted/40 font-semibold">
@@ -177,6 +199,40 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                     <Input id="note" name="note" placeholder="Bank, teller or transfer reference" />
                   </Field>
                   <SubmitButton>Record payment</SubmitButton>
+                </ActionForm>
+              </CardContent>
+            </Card>
+          ) : null}
+          {canAdjust ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Discount or extra charge</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ActionForm action={addInvoiceAdjustment} resetOnSuccess className="flex flex-col gap-3">
+                  <input type="hidden" name="invoiceId" value={invoice.id} />
+                  <Field label="Type" htmlFor="kind">
+                    <Select id="kind" name="kind" defaultValue="DISCOUNT">
+                      <option value="DISCOUNT">Discount, scholarship or waiver</option>
+                      <option value="CHARGE">Extra charge</option>
+                    </Select>
+                  </Field>
+                  <Field label="Against" htmlFor="category" hint="A discount reduces what is owed for this item.">
+                    <Select id="category" name="category" defaultValue={billedCategories.includes("TUITION") ? "TUITION" : (billedCategories[0] ?? "OTHER")}>
+                      {feeCategoryOptions.map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field label="Amount (₦)" htmlFor="adj-amount">
+                    <Input id="adj-amount" name="amount" inputMode="decimal" required />
+                  </Field>
+                  <Field label="Reason" htmlFor="adj-desc">
+                    <Input id="adj-desc" name="description" placeholder="e.g. Staff child: 50% tuition" required />
+                  </Field>
+                  <SubmitButton variant="outline">Add to invoice</SubmitButton>
                 </ActionForm>
               </CardContent>
             </Card>

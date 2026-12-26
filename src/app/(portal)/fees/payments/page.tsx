@@ -94,7 +94,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         <UrlSelect
           name="status"
           placeholder="Any status"
-          options={["SUCCESS", "PENDING", "FAILED", "ABANDONED"].map((s) => ({ value: s, label: s.toLowerCase() }))}
+          options={["SUCCESS", "PENDING", "FAILED", "ABANDONED", "REVERSED"].map((s) => ({ value: s, label: s.toLowerCase() }))}
         />
         <form className="flex items-center gap-2">
           {Object.entries(params)
