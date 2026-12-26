@@ -1,5 +1,6 @@
 import type { UserRole } from "@prisma/client"
 import {
+  PieChart,
   DoorOpen,
   HeartPulse,
   CalendarDays,
@@ -65,6 +66,7 @@ export const NAV: NavSection[] = [
           "STUDENT",
         ],
       },
+      { href: "/overview", label: "School Overview", icon: PieChart, roles: ["SUPER_ADMIN", "PRINCIPAL"] },
       {
         href: "/announcements",
         label: "Announcements",
@@ -185,7 +187,7 @@ export const NAV: NavSection[] = [
 /** The four tabs at the bottom of a phone screen, by role. Everything else is under Menu. */
 const MOBILE_TABS: Record<UserRole, string[]> = {
   SUPER_ADMIN: ["/dashboard", "/students", "/fees/payments", "/settings"],
-  PRINCIPAL: ["/dashboard", "/students", "/results/reports", "/fees/invoices"],
+  PRINCIPAL: ["/dashboard", "/overview", "/students", "/results/reports"],
   BURSAR: ["/dashboard", "/fees/invoices", "/fees/payments", "/fees"],
   TEACHER: ["/dashboard", "/attendance", "/results/scores", "/results/reports"],
   HOUSE_MASTER: ["/dashboard", "/exeats", "/hostel/clearance", "/hostel"],
@@ -218,6 +220,7 @@ const SHORT_LABELS: Record<string, string> = {
   "/announcements": "News",
   "/sick-bay": "Sick bay",
   "/exeats": "Exeats",
+  "/overview": "Overview",
   "/calendar": "Calendar",
 }
 
