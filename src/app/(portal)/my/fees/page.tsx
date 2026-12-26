@@ -5,13 +5,13 @@ import { prisma } from "@/lib/prisma"
 import { requireCapability, familyStudentIds } from "@/lib/session"
 import { paystackConfigured } from "@/lib/paystack"
 import { getSettings, termLabel } from "@/lib/terms"
-import { formatDateTime, fullName, naira } from "@/lib/utils"
+import { formatDate, formatDateTime, fullName, isOverdue, naira } from "@/lib/utils"
 import { payInvoiceOnline } from "@/app/actions/fees"
 import { PageHeader, EmptyState } from "@/components/layout/page-header"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { StatusBadge } from "@/components/ui/badge"
+import { StatusBadge, Badge } from "@/components/ui/badge"
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/table"
 
 export const metadata: Metadata = { title: "Fees & Payments" }
@@ -65,7 +65,14 @@ export default async function MyFeesPage() {
                     <CardTitle>{termLabel(invoice.term)}</CardTitle>
                     <CardDescription className="font-mono">{invoice.number}</CardDescription>
                   </div>
-                  <StatusBadge status={invoice.status} />
+                  <span className="flex flex-wrap items-center gap-2">
+                    {invoice.dueDate && balance > 0 && invoice.status !== "CANCELLED" ? (
+                      <Badge variant={isOverdue(invoice) ? "danger" : "muted"}>
+                        {isOverdue(invoice) ? "Overdue since" : "Due by"} {formatDate(invoice.dueDate)}
+                      </Badge>
+                    ) : null}
+                    <StatusBadge status={invoice.status} />
+                  </span>
                 </CardHeader>
                 <CardContent className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
                   <div>

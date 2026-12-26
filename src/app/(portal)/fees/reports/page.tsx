@@ -35,7 +35,7 @@ export default async function CollectionsReportPage({ searchParams }: { searchPa
   const from = schoolDay(params.from) && params.from! <= to ? params.from! : fallbackFrom
   const window = { gte: lagosStart(from), lte: lagosEnd(to) }
 
-  const [daily, byPurpose, byChannel, reversed, classes, categories, discounts] = await Promise.all([
+  const [daily, byPurpose, byChannel, reversed, classes, categories, discounts, overdue] = await Promise.all([
     prisma.$queryRaw<{ day: string; kobo: bigint; n: number }[]>`
       SELECT to_char((("paidAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Africa/Lagos')::date, 'YYYY-MM-DD') AS day,
              SUM("amountKobo")::bigint AS kobo, COUNT(*)::int AS n
@@ -67,6 +67,13 @@ export default async function CollectionsReportPage({ searchParams }: { searchPa
       ? prisma.invoiceLine.aggregate({
           where: { invoice: { termId: term.id, status: { not: "CANCELLED" } }, amountKobo: { lt: 0 } },
           _sum: { amountKobo: true },
+          _count: true,
+        })
+      : null,
+    term
+      ? prisma.invoice.aggregate({
+          where: { termId: term.id, status: { in: ["UNPAID", "PART_PAID"] }, dueDate: { lt: schoolDay(today)! } },
+          _sum: { totalKobo: true, paidKobo: true },
           _count: true,
         })
       : null,
@@ -115,6 +122,22 @@ export default async function CollectionsReportPage({ searchParams }: { searchPa
         <Stat label={term ? `Billed, ${termLabel(term)}` : "Billed"} value={naira(termBilled)} hint={discounts?._count ? `After ${naira(-(discounts._sum.amountKobo ?? 0))} in discounts` : undefined} />
         <Stat label="Collected on term fees" value={`${rate(termPaid, termBilled)}%`} hint={`${naira(termBilled - termPaid)} outstanding`} tone="gold" />
       </div>
+      {overdue?._count ? (
+        <div className="flex flex-col gap-3 rounded-lg border border-maroon/20 bg-maroon/5 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            <strong className="text-maroon">{overdue._count} invoices are past their due date</strong>, with{" "}
+            {naira((overdue._sum.totalKobo ?? 0) - (overdue._sum.paidKobo ?? 0))} still owed.
+          </p>
+          <span className="flex gap-2">
+            <Link href={`/fees/invoices?status=OVERDUE${term ? `&term=${term.id}` : ""}`} className="font-semibold text-secondary hover:underline">
+              See them
+            </Link>
+            <a href="/messages?preset=overdue" className="font-semibold text-secondary hover:underline">
+              Send reminders
+            </a>
+          </span>
+        </div>
+      ) : null}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Card>

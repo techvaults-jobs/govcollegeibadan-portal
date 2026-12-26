@@ -1,5 +1,6 @@
 import type { UserRole } from "@prisma/client"
 import {
+  Send,
   TrendingUp,
   BarChart3,
   CalendarClock,
@@ -56,6 +57,7 @@ export const NAV: NavSection[] = [
         icon: Megaphone,
         roles: ["SUPER_ADMIN", "PRINCIPAL", "BURSAR", "TEACHER", "HOUSE_MASTER", "STORE_KEEPER", "BUTTERY_OPERATOR", "PARENT", "STUDENT"],
       },
+      { href: "/messages", label: "Messages", icon: Send, roles: ["SUPER_ADMIN", "PRINCIPAL", "BURSAR", "TEACHER"] },
     ],
   },
   {

@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/session"
 import { can, type Capability } from "@/lib/roles"
 import { writeAudit } from "@/lib/audit"
 import { csvResponse, toCsv } from "@/lib/csv"
-import { fullName, lagosToday } from "@/lib/utils"
+import { fullName, isOverdue, lagosToday } from "@/lib/utils"
 import { termLabel } from "@/lib/terms"
 import { PURPOSE_LABELS } from "@/lib/options"
 
@@ -101,6 +101,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ kind
         "Paid (NGN)",
         "Balance (NGN)",
         "Status",
+        "Due",
+        "Payment plan",
         "Parent",
         "Parent phone",
         "Parent email",
@@ -116,7 +118,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ kind
           naira(i.totalKobo),
           naira(i.paidKobo),
           naira(i.totalKobo - i.paidKobo),
-          i.status,
+          isOverdue(i) ? "OVERDUE" : i.status,
+          i.dueDate ? i.dueDate.toISOString().slice(0, 10) : "",
+          i.dueNote ?? "",
           g?.name,
           g?.phone,
           g?.email,

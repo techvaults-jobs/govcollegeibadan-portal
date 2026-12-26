@@ -173,6 +173,8 @@ model Term {
   nextTermBegins DateTime?
   /// School days in the term, the denominator for attendance on report cards.
   daysOpened     Int?
+  /// When the term's fees should be paid in full. New invoices take it as their due date.
+  feesDueOn      DateTime?
   createdAt      DateTime        @default(now())
 
   scores      Score[]
@@ -438,6 +440,8 @@ model Invoice {
   paidKobo  Int           @default(0)
   status    InvoiceStatus @default(UNPAID)
   dueDate   DateTime?
+  /// Why this invoice has its own due date, e.g. a payment plan agreed with the bursar.
+  dueNote   String?
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
 
@@ -792,4 +796,19 @@ model SchoolSetting {
   /// Pass Paystack's charge on to the payer instead of absorbing it.
   passPaystackFee   Boolean  @default(false)
   updatedAt         DateTime @updatedAt
+}
+
+/// A message the school sent to a group of families or staff. Each recipient
+/// gets it as a notification; this row is the record of what went to whom.
+model Message {
+  id            String   @id @default(cuid())
+  title         String
+  body          String
+  audience      String // ALL_FAMILIES, CLASS, LEVEL, HOUSE, BOARDERS, DAY, DEBTORS, OVERDUE, STAFF
+  audienceLabel String // "Parents of JSS 1A", "Families owing on Second Term fees"
+  recipients    Int
+  sentById      String
+  createdAt     DateTime @default(now())
+
+  @@index([createdAt])
 }

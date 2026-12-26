@@ -5,9 +5,9 @@ import { Printer, X } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
 import { can } from "@/lib/roles"
-import { formatDate, formatDateTime, fullName, labelize, naira } from "@/lib/utils"
+import { formatDate, formatDateTime, fullName, isOverdue, labelize, naira } from "@/lib/utils"
 import { termLabel } from "@/lib/terms"
-import { recordPayment, cancelInvoice, addInvoiceAdjustment, deleteInvoiceAdjustment } from "@/app/actions/fees"
+import { recordPayment, cancelInvoice, addInvoiceAdjustment, deleteInvoiceAdjustment, setInvoiceDueDate } from "@/app/actions/fees"
 import { feeCategoryOptions } from "@/lib/options"
 import { PageHeader } from "@/components/layout/page-header"
 import { ActionForm, SubmitButton } from "@/components/forms/action-form"
@@ -62,7 +62,14 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           <Card>
             <CardHeader className="flex-row items-center justify-between">
               <CardTitle>Items</CardTitle>
-              <StatusBadge status={invoice.status} />
+              <span className="flex flex-wrap items-center justify-end gap-2">
+                {invoice.dueDate && invoice.status !== "PAID" && invoice.status !== "CANCELLED" ? (
+                  <Badge variant={isOverdue(invoice) ? "danger" : "muted"}>
+                    {isOverdue(invoice) ? "Overdue since" : "Due"} {formatDate(invoice.dueDate)}
+                  </Badge>
+                ) : null}
+                <StatusBadge status={invoice.status} />
+              </span>
             </CardHeader>
             <Table>
               <THead>
@@ -200,6 +207,38 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                   </Field>
                   <SubmitButton>Record payment</SubmitButton>
                 </ActionForm>
+              </CardContent>
+            </Card>
+          ) : null}
+          {canAdjust && balance > 0 ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Due date</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                <p className="text-muted-foreground">
+                  {invoice.dueDate ? `Due ${formatDate(invoice.dueDate)}.` : "No due date."}{" "}
+                  {invoice.dueNote ? <span className="font-medium text-foreground">{invoice.dueNote}.</span> : "Follows the term's date."}
+                </p>
+                <ActionForm action={setInvoiceDueDate} className="flex flex-col gap-3">
+                  <input type="hidden" name="invoiceId" value={invoice.id} />
+                  <Field label="Payment plan: pay by" htmlFor="dueDate">
+                    <Input id="dueDate" name="dueDate" type="date" defaultValue={invoice.dueDate?.toISOString().slice(0, 10)} />
+                  </Field>
+                  <Field label="Agreement" htmlFor="dueNote">
+                    <Input id="dueNote" name="dueNote" placeholder="e.g. Two instalments agreed with Mrs Ojo" defaultValue={invoice.dueNote ?? ""} />
+                  </Field>
+                  <SubmitButton variant="outline">Set due date</SubmitButton>
+                </ActionForm>
+                {invoice.dueNote ? (
+                  <ActionForm action={setInvoiceDueDate}>
+                    <input type="hidden" name="invoiceId" value={invoice.id} />
+                    <input type="hidden" name="reset" value="1" />
+                    <SubmitButton variant="link" className="h-auto p-0">
+                      Back to the term&apos;s due date
+                    </SubmitButton>
+                  </ActionForm>
+                ) : null}
               </CardContent>
             </Card>
           ) : null}

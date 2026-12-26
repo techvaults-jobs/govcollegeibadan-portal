@@ -8,7 +8,8 @@ import { prisma } from "@/lib/prisma"
 import { assertCapability, ActionError, canSeeStudent, getCurrentUser } from "@/lib/session"
 import { runAction, ok, fail, text } from "@/lib/actions"
 import type { ActionState } from "@/lib/action-state"
-import { toKobo, naira } from "@/lib/utils"
+import { toKobo, naira, formatDate, schoolDay } from "@/lib/utils"
+import { notifyFamilies } from "@/lib/notify"
 import { writeAudit } from "@/lib/audit"
 import { adjustInvoice, generateInvoices, removeAdjustment } from "@/lib/invoices"
 import { recordOfflinePayment, reversePayment } from "@/lib/payments"
@@ -172,6 +173,30 @@ export async function deleteInvoiceAdjustment(_: ActionState, form: FormData): P
     })
     revalidatePath(`/fees/invoices/${invoice.id}`)
     return ok(`Removed. New total ${naira(invoice.totalKobo)}.`)
+  })
+}
+
+/** A payment plan: this invoice gets its own due date, or goes back to the term's. */
+export async function setInvoiceDueDate(_: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const user = await assertCapability("fees.manage")
+    const invoice = await prisma.invoice.findUniqueOrThrow({ where: { id: String(form.get("invoiceId")) }, include: { term: true } })
+    if (invoice.status === "CANCELLED") return fail("This invoice is cancelled.")
+    const reset = form.get("reset") === "1"
+    const dueText = text(form, "dueDate")
+    const dueDate = reset ? invoice.term.feesDueOn : dueText ? schoolDay(dueText) : null
+    if (!reset && !dueDate) return fail("Choose the date the family agreed to pay by.")
+    const note = reset ? null : (text(form, "dueNote") ?? "Payment plan agreed with the bursary").slice(0, 160)
+    await prisma.invoice.update({ where: { id: invoice.id }, data: { dueDate, dueNote: note } })
+    if (!reset && dueDate)
+      await notifyFamilies([invoice.studentId], {
+        title: "Payment plan agreed",
+        message: `The balance on invoice ${invoice.number} is now due by ${formatDate(dueDate)}. ${note}.`,
+        actionUrl: "/my/fees",
+      })
+    await writeAudit({ userId: user.id, action: "UPDATE", entityType: "Invoice", entityId: invoice.number, detail: { dueDate, dueNote: note } })
+    revalidatePath(`/fees/invoices/${invoice.id}`)
+    return ok(reset ? "Back to the term's due date." : `Due date set to ${formatDate(dueDate)}.`)
   })
 }
 

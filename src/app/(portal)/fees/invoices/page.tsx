@@ -3,12 +3,12 @@ import Link from "next/link"
 import type { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { requireCapability } from "@/lib/session"
-import { fullName, naira } from "@/lib/utils"
+import { formatDate, fullName, isOverdue, lagosToday, naira, schoolDay } from "@/lib/utils"
 import { PageHeader, EmptyState } from "@/components/layout/page-header"
 import { TermSelect, resolveTerm } from "@/components/fees/term-select"
 import { UrlSearch, UrlSelect } from "@/components/forms/url-filters"
 import { Card } from "@/components/ui/card"
-import { StatusBadge } from "@/components/ui/badge"
+import { StatusBadge, Badge } from "@/components/ui/badge"
 import { Pager } from "@/components/ui/pager"
 import { ExportLink } from "@/components/forms/export-link"
 import { Table, THead, TBody, TR, TH, TD, EmptyRow } from "@/components/ui/table"
@@ -30,7 +30,11 @@ export default async function InvoicesPage({
 
   const where: Prisma.InvoiceWhereInput = {
     termId: term.id,
-    ...(params.status ? { status: params.status as Prisma.InvoiceWhereInput["status"] } : {}),
+    ...(params.status === "OVERDUE"
+      ? { status: { in: ["UNPAID", "PART_PAID"] }, dueDate: { lt: schoolDay(lagosToday())! } }
+      : params.status
+        ? { status: params.status as Prisma.InvoiceWhereInput["status"] }
+        : {}),
     student: {
       ...(params.class ? { classArmId: params.class } : {}),
       ...(params.q
@@ -65,6 +69,12 @@ export default async function InvoicesPage({
           <>
             <TermSelect />
             <ExportLink href={`/api/export/debtors?term=${term.id}`}>Debtors list</ExportLink>
+            <a
+              href="/messages?preset=fees"
+              className="inline-flex h-10 items-center justify-center rounded-md border px-4 text-sm font-semibold hover:bg-muted"
+            >
+              Send fee reminders
+            </a>
             <ExportLink href={`/api/export/invoices?term=${term.id}`}>All invoices</ExportLink>
           </>
         }
@@ -75,7 +85,7 @@ export default async function InvoicesPage({
         <UrlSelect
           name="status"
           placeholder="Any status"
-          options={["UNPAID", "PART_PAID", "PAID", "CANCELLED"].map((s) => ({ value: s, label: s.replace("_", " ").toLowerCase() }))}
+          options={["UNPAID", "PART_PAID", "OVERDUE", "PAID", "CANCELLED"].map((s) => ({ value: s, label: s.replace("_", " ").toLowerCase() }))}
         />
       </div>
       <Card>
@@ -88,11 +98,12 @@ export default async function InvoicesPage({
               <TH className="text-right">Total</TH>
               <TH className="text-right">Paid</TH>
               <TH className="text-right">Balance</TH>
+              <TH>Due</TH>
               <TH>Status</TH>
             </TR>
           </THead>
           <TBody>
-            {invoices.length === 0 ? <EmptyRow colSpan={7}>No invoices match. Bill students from Fees & Levies.</EmptyRow> : null}
+            {invoices.length === 0 ? <EmptyRow colSpan={8}>No invoices match. Bill students from Fees & Levies.</EmptyRow> : null}
             {invoices.map((inv) => (
               <TR key={inv.id}>
                 <TD>
@@ -108,8 +119,12 @@ export default async function InvoicesPage({
                 <TD className="text-right">{naira(inv.totalKobo)}</TD>
                 <TD className="text-right text-emerald-700">{naira(inv.paidKobo)}</TD>
                 <TD className="text-right font-semibold">{naira(inv.totalKobo - inv.paidKobo)}</TD>
+                <TD className={isOverdue(inv) ? "whitespace-nowrap font-semibold text-maroon" : "whitespace-nowrap text-muted-foreground"}>
+                  {inv.dueDate ? formatDate(inv.dueDate) : "—"}
+                  {inv.dueNote ? <span className="block text-xs font-normal text-muted-foreground">Plan</span> : null}
+                </TD>
                 <TD>
-                  <StatusBadge status={inv.status} />
+                  {isOverdue(inv) ? <Badge variant="danger">Overdue</Badge> : <StatusBadge status={inv.status} />}
                 </TD>
               </TR>
             ))}

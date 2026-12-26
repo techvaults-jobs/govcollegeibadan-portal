@@ -72,6 +72,9 @@ export default async function SessionsPage() {
                   <Field label="Days opened" htmlFor={`o-${t.id}`}>
                     <Input id={`o-${t.id}`} name="daysOpened" type="number" min={0} defaultValue={t.daysOpened ?? ""} />
                   </Field>
+                  <Field label="Fees due by" htmlFor={`f-${t.id}`} className="col-span-2" hint="Invoices without a payment plan take this date.">
+                    <Input id={`f-${t.id}`} name="feesDueOn" type="date" defaultValue={d(t.feesDueOn)} />
+                  </Field>
                   <SubmitButton size="sm" variant="outline" className="col-span-2">
                     Save dates
                   </SubmitButton>

@@ -17,6 +17,7 @@ import { hostelFeePaid, feeApplies, adjustInvoice, removeAdjustment } from "../s
 import { validWebhookSignature } from "../src/lib/paystack"
 import { gradeFor, rankWithTies, scoreRow } from "../src/lib/grading"
 import { saveClassTimetable } from "../src/lib/timetable"
+import { isOverdue } from "../src/lib/utils"
 
 if (process.env.NODE_ENV === "production") {
   console.error("check-money refuses to run with NODE_ENV=production.")
@@ -343,6 +344,18 @@ async function main() {
         (await refused(saveClassTimetable(armA.id, [{ day: "MON", periodId: rest.id, classSubjectId: offerA.id }]))) !== null
       )
     }
+
+    console.log("\nDue dates")
+    const day = (iso: string) => new Date(`${iso}T00:00:00Z`)
+    const at = new Date("2027-01-16T10:00:00+01:00") // 16 January in Lagos
+    check("owed after the due date is overdue", isOverdue({ status: "PART_PAID", dueDate: day("2027-01-15") }, at))
+    check("owed on the due date itself is not yet overdue", !isOverdue({ status: "UNPAID", dueDate: day("2027-01-16") }, at))
+    check("a paid invoice is never overdue", !isOverdue({ status: "PAID", dueDate: day("2027-01-01") }, at))
+    check("no due date means never overdue", !isOverdue({ status: "UNPAID", dueDate: null }, at))
+    check(
+      "just after midnight in Lagos counts as the new day",
+      isOverdue({ status: "UNPAID", dueDate: day("2027-01-15") }, new Date("2027-01-15T23:30:00Z"))
+    )
 
     console.log("\nFees and grading")
     check(

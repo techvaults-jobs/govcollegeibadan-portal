@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { requireUser, familyStudentIds, type CurrentUser } from "@/lib/session"
 import { getCurrentTerm, TERM_LABELS } from "@/lib/terms"
 import { can } from "@/lib/roles"
-import { formatDateTime, fullName, lagosToday, naira, ordinal, schoolDay, startOfLagosDay } from "@/lib/utils"
+import { formatDate, formatDateTime, fullName, isOverdue, lagosToday, naira, ordinal, schoolDay, startOfLagosDay } from "@/lib/utils"
 import { lagosClock, lagosWeekday, listPeriods, teacherSlots } from "@/lib/timetable"
 import { SetupChecklist } from "@/components/dashboard/setup-checklist"
 import { PageHeader, Stat, EmptyState } from "@/components/layout/page-header"
@@ -395,7 +395,10 @@ async function FamilyDashboard({ user }: { user: CurrentUser }) {
                 {invoice ? (
                   <>
                     <p className="mt-1 font-heading text-xl font-bold text-navy">{owed > 0 ? naira(owed) : "Paid"}</p>
-                    <StatusBadge status={invoice.status} />
+                    {isOverdue(invoice) ? <Badge variant="danger">Overdue</Badge> : <StatusBadge status={invoice.status} />}
+                    {owed > 0 && invoice.dueDate && !isOverdue(invoice) ? (
+                      <p className="text-xs text-muted-foreground">Due {formatDate(invoice.dueDate)}</p>
+                    ) : null}
                   </>
                 ) : (
                   <p className="mt-1 text-sm text-muted-foreground">Not billed yet</p>

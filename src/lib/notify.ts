@@ -23,8 +23,9 @@ export async function familyUserIds(studentIds: string[], db: Db = prisma) {
  */
 export async function notifyUsers(userIds: string[], notice: Notice, db: Db = prisma) {
   const unique = [...new Set(userIds)]
-  if (unique.length === 0) return
+  if (unique.length === 0) return 0
   await db.notification.createMany({ data: unique.map((userId) => ({ userId, ...notice })) })
+  return unique.length
 }
 
 export async function notifyFamilies(studentIds: string[], notice: Notice, db: Db = prisma) {
@@ -32,11 +33,11 @@ export async function notifyFamilies(studentIds: string[], notice: Notice, db: D
 }
 
 /** Each student's family gets its own notice naming the child, in one write for a whole class or school. */
-export async function notifyEachFamily(studentIds: string[], build: (student: { firstName: string }) => Notice, db: Db = prisma) {
-  if (studentIds.length === 0) return
+export async function notifyEachFamily(studentIds: string[], build: (student: { id: string; firstName: string }) => Notice, db: Db = prisma) {
+  if (studentIds.length === 0) return 0
   const students = await db.student.findMany({
     where: { id: { in: studentIds } },
-    select: { firstName: true, userId: true, guardians: { select: { parent: { select: { userId: true } } } } },
+    select: { id: true, firstName: true, userId: true, guardians: { select: { parent: { select: { userId: true } } } } },
   })
   const data = students.flatMap((student) => {
     const notice = build(student)
@@ -44,4 +45,5 @@ export async function notifyEachFamily(studentIds: string[], build: (student: { 
     return [...ids].map((userId) => ({ userId, ...notice }))
   })
   if (data.length) await db.notification.createMany({ data })
+  return data.length
 }

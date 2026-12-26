@@ -466,23 +466,42 @@ export async function setCurrentTerm(_: ActionState, form: FormData): Promise<Ac
 
 export async function updateTerm(_: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
-    await assertCapability("sessions.manage")
+    const user = await assertCapability("sessions.manage")
     const date = (k: string) => {
       const v = text(form, k)
       return v ? new Date(v) : null
     }
     const days = text(form, "daysOpened")
-    await prisma.term.update({
-      where: { id: String(form.get("termId")) },
+    const before = await prisma.term.findUniqueOrThrow({ where: { id: String(form.get("termId")) } })
+    const feesDueOn = date("feesDueOn")
+    const term = await prisma.term.update({
+      where: { id: before.id },
       data: {
         startsOn: date("startsOn"),
         endsOn: date("endsOn"),
         nextTermBegins: date("nextTermBegins"),
         daysOpened: days ? Number(days) : null,
+        feesDueOn,
       },
     })
+    // Invoices follow the term's due date unless the bursar gave one its own (a payment plan).
+    let moved = 0
+    if (before.feesDueOn?.getTime() !== feesDueOn?.getTime()) {
+      const result = await prisma.invoice.updateMany({
+        where: { termId: term.id, dueNote: null, OR: [{ dueDate: null }, ...(before.feesDueOn ? [{ dueDate: before.feesDueOn }] : [])] },
+        data: { dueDate: feesDueOn },
+      })
+      moved = result.count
+      await writeAudit({
+        userId: user.id,
+        action: "UPDATE",
+        entityType: "Term",
+        entityId: term.id,
+        detail: { feesDueOn, invoicesUpdated: moved },
+      })
+    }
     revalidatePath("/sessions")
-    return ok("Term dates saved.")
+    return ok(moved ? `Term dates saved. ${moved} invoices now due ${feesDueOn ? feesDueOn.toISOString().slice(0, 10) : "with no date"}.` : "Term dates saved.")
   })
 }
 

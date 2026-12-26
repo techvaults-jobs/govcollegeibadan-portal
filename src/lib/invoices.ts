@@ -36,6 +36,7 @@ export async function generateInvoices(termId: string, studentIds?: string[]) {
     }),
   ])
 
+  const term = await prisma.term.findUniqueOrThrow({ where: { id: termId }, include: { session: true } })
   let created = 0
   let updated = 0
   const newlyBilled: string[] = []
@@ -53,6 +54,7 @@ export async function generateInvoices(termId: string, studentIds?: string[]) {
           studentId: student.id,
           termId,
           totalKobo: total,
+          dueDate: term.feesDueOn,
           lines: {
             create: due.map((fee) => ({ feeItemId: fee.id, description: fee.name, category: fee.category, amountKobo: fee.amountKobo })),
           },
@@ -87,7 +89,6 @@ export async function generateInvoices(termId: string, studentIds?: string[]) {
     rebilled.push(student.id)
   }
 
-  const term = await prisma.term.findUniqueOrThrow({ where: { id: termId }, include: { session: true } })
   await notifyEachFamily(newlyBilled, (s) => ({
     title: `${termLabel(term)} fees are ready`,
     message: `${s.firstName}'s bill for ${termLabel(term)} is ready to view and pay.`,

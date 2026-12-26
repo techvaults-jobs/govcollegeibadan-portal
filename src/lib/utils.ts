@@ -88,3 +88,9 @@ export function ordinal(n: number) {
   const v = n % 100
   return n + (s[(v - 20) % 10] || s[v] || s[0])
 }
+
+/** Owed and past its due date (due on the 15th means overdue from the 16th, Lagos time). */
+export function isOverdue(invoice: { status: string; dueDate: Date | null }, now = new Date()) {
+  if (!invoice.dueDate || invoice.status === "PAID" || invoice.status === "CANCELLED") return false
+  return invoice.dueDate < schoolDay(lagosToday(now))!
+}
