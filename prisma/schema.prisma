@@ -259,8 +259,9 @@ model ClassSubject {
   teacherId  String?
   teacher    Staff?   @relation(fields: [teacherId], references: [id], onDelete: SetNull)
 
-  slots    TimetableSlot[]
-  homework Homework[]
+  slots       TimetableSlot[]
+  homework    Homework[]
+  lessonNotes LessonNote[]
 
   @@unique([classArmId, subjectId])
   @@index([teacherId])
@@ -1161,4 +1162,34 @@ model Expense {
 
   @@index([status, createdAt])
   @@index([termId, category])
+}
+
+enum LessonNoteStatus {
+  SUBMITTED
+  APPROVED
+  RETURNED
+}
+
+/// A teacher's plan for one week of one subject in one class, reviewed by the principal.
+model LessonNote {
+  id             String           @id @default(cuid())
+  classSubjectId String
+  classSubject   ClassSubject     @relation(fields: [classSubjectId], references: [id], onDelete: Cascade)
+  termId         String
+  week           Int
+  topic          String
+  objectives     String
+  content        String
+  activities     String?
+  assessment     String?
+  status         LessonNoteStatus @default(SUBMITTED)
+  authorId       String
+  reviewerId     String?
+  reviewNote     String?
+  reviewedAt     DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@unique([classSubjectId, termId, week])
+  @@index([termId, week, status])
 }

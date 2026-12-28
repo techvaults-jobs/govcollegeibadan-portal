@@ -33,6 +33,10 @@ const CAPABILITIES = {
   "attendance.mark": ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"],
   /** Set homework. Teachers only for the subjects they teach; the principal for any. */
   "homework.set": ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"],
+  /** Write weekly lesson notes. Teachers only for the subjects they teach. */
+  "lessons.write": ["SUPER_ADMIN", "PRINCIPAL", "TEACHER"],
+  /** Approve or return lesson notes; see who has not submitted. */
+  "lessons.review": ["SUPER_ADMIN", "PRINCIPAL"],
   "conduct.record": ["SUPER_ADMIN", "PRINCIPAL", "TEACHER", "HOUSE_MASTER"],
   "students.import": ["SUPER_ADMIN", "PRINCIPAL"],
   "admissions.manage": ["SUPER_ADMIN", "PRINCIPAL"],

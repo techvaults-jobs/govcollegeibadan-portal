@@ -1260,6 +1260,54 @@ async function seedDemoExtras() {
     console.log("✔ Demo spending")
   }
 
+  if ((await prisma.lessonNote.count()) === 0) {
+    const term = await prisma.term.findFirst({ where: { isCurrent: true } })
+    const teacherLogin = await prisma.user.findUnique({ where: { email: "teacher@gci.demo" }, include: { staff: true } })
+    const principal = await prisma.user.findUnique({ where: { email: "principal@gci.demo" } })
+    if (term?.startsOn && principal) {
+      const thisWeek = Math.min(Math.max(Math.floor((Date.now() - term.startsOn.getTime()) / (7 * 86_400_000)) + 1, 1), 14)
+      // The demo teacher's subjects first, then a spread of others, so the review page has a realistic mix.
+      const offerings = await prisma.classSubject.findMany({
+        where: { teacherId: { not: null } },
+        include: { subject: true, teacher: true },
+        orderBy: [{ classArm: { level: "asc" } }, { classArm: { arm: "asc" } }],
+        take: 60,
+      })
+      const mine = offerings.filter((o) => o.teacherId === teacherLogin?.staff?.id)
+      const rest = offerings.filter((o) => o.teacherId !== teacherLogin?.staff?.id).slice(0, 40)
+      const teacherUsers = new Map((await prisma.staff.findMany({ select: { id: true, userId: true } })).map((t) => [t.id, t.userId]))
+      const rows = []
+      for (const [i, o] of [...mine, ...rest].entries()) {
+        const author = teacherUsers.get(o.teacherId!)!
+        for (let week = Math.max(1, thisWeek - 2); week <= thisWeek; week++) {
+          const current = week === thisWeek
+          // Current week: about a third approved, a third waiting, one in eight returned, the rest not written.
+          const pick = (i * 7 + week) % 8
+          if (current && pick >= 6) continue
+          const status = !current || pick < 2 ? "APPROVED" : pick === 5 ? "RETURNED" : "SUBMITTED"
+          if (current && i < mine.length && i === 0) continue // leave one for the demo teacher to write
+          rows.push({
+            classSubjectId: o.id,
+            termId: term.id,
+            week,
+            topic: `${o.subject.name}: topic ${week}`,
+            objectives: `By the end of the week, students should be able to explain and apply the main ideas of ${o.subject.name.toLowerCase()} topic ${week}.`,
+            content: `Introduction and revision of last week's work.\nMain points of the topic, with two worked examples on the board.\nSummary and notes for students to copy.`,
+            activities: "Class work in pairs; three students present their answers.",
+            assessment: "Five short questions at the end of the last lesson.",
+            status: status as "APPROVED" | "RETURNED" | "SUBMITTED",
+            authorId: author,
+            reviewerId: status === "SUBMITTED" ? null : principal.id,
+            reviewNote: status === "RETURNED" ? "Add worked examples suited to the class and an evaluation exercise." : null,
+            reviewedAt: status === "SUBMITTED" ? null : new Date(),
+          })
+        }
+      }
+      await prisma.lessonNote.createMany({ data: rows, skipDuplicates: true })
+      console.log(`✔ Demo lesson notes (${rows.length})`)
+    }
+  }
+
   if ((await prisma.attendance.count()) === 0) {
     const first = await prisma.term.findFirst({ where: { name: "FIRST", session: { isCurrent: true } } })
     const marker = await prisma.user.findUnique({ where: { email: "teacher@gci.demo" } })
